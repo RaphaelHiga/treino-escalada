@@ -16,7 +16,8 @@ App de treino de escalada em português (pt-BR), feito como PWA de um arquivo s�
   - `maos`: tem lado esquerdo e direito; `membro`: nome do lado, `"mão"` por padrão (o Búlgaro usa `"perna"`);
   - `cor`: fundo do frango;
   - `med`: a medida (`MEDIDAS`): `carga` (kg e % do peso), `reps` (repetições por série), `tempo` (segundos por série) ou `series` (séries completas de 3, usada na Resistência: o % do peso continua no balão do gráfico e no card);
-  - `alvo`: o texto da meta da série ("3 × 10 s"); `ini`: o valor sugerido antes do primeiro registro.
+  - `alvo`: o texto da meta da série ("3 × 10 s"); `ini`: o valor sugerido antes do primeiro registro;
+  - `fora: true`: saiu do plano (Paralela, Desenvolvimento, Agachamento, Terra Romeno e Caminhada com Mala). Não aparece nos Ajustes nem no Treino e não liga (`ativo()` devolve falso). Fica em `EX` só para os registros antigos continuarem no Histórico, na lista de sessões e no backup.
 - Cada série guarda `c` (kg) e, conforme a medida, `r` (repetições) ou `tp` (segundos). Use `valSerie`, `fmtVal` e `fmtSerie`; registros antigos sem `r`/`tp` caem para kg.
 - Cada exercício também precisa de entradas em `CORTES` (Frango, Frangão e Máquina, na unidade da medida), `INFO` e `CUIDADOS`. `D.cortesMed` guarda a medida dos cortes salvos: se a medida de um exercício mudar, `normalizar()` volta os cortes dele aos sugeridos.
 - Acompanhados: `D.ativos`. Sem escolha salva, valem os de `ATIVOS_PADRAO` (os 9 do plano). `D.plano` marca a versão do plano (`PLANO`); dados de um plano anterior perdem `D.ativos` e passam ao padrão. Use `exAtivos()` nas telas; `EX` inteiro só onde importam os registros antigos (histórico, sessões).
@@ -52,10 +53,8 @@ Com meses de registros, as contas de fase e de conquistas rodam milhares de veze
 
 ## Pendências
 
-- [ ] **Validar o plano novo no celular** (branch `claude/laughing-hopper-1ck573`, ainda fora da main). Conferir com o usuário:
-  - os textos dos treinos, de "Como fazer" e "Cuidados" (vindos de `Treino.md` no Drive);
-  - os cortes de reps, segundos e séries completas;
-  - se a animação de toque do Feito (faíscas e pulinho do frango) também deve sair.
-- [ ] Exercícios fora do plano (Paralela, Desenvolvimento, Agachamento, Terra Romeno e Caminhada com Mala) seguem em `EX`, desligados, com os registros antigos. Decidir com o usuário se ficam ou saem de vez.
+- [ ] **Validar no uso** os textos dos treinos, de "Como fazer" e "Cuidados" (vindos de `Treino.md` no Drive) e os cortes de reps, segundos e séries completas.
 
-Ao começar um assunto sobre exercícios ou treinos, lembre o usuário destas pendências.
+Decisões já tomadas com o usuário: a animação de toque do Feito fica; a regra do D só avisa (não bloqueia); a Resistência mostra % do peso na galeria e no card e séries completas no gráfico; os 5 exercícios fora do plano saíram (`fora: true`).
+
+Ao começar um assunto sobre exercícios ou treinos, lembre o usuário desta pendência.

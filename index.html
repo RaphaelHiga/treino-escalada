@@ -776,22 +776,24 @@ nav button.salta svg{animation:salta .4s cubic-bezier(.3,1.8,.5,1)}
 /* cat: grupo do exercício nos Ajustes. membro: o que tem lado esquerdo e direito quando maos é true (mão por padrão)
    med: como o exercício é medido. carga: kg, com a fase em % do peso; reps: repetições por série;
    tempo: segundos por série; series: séries completas de 3 (Resistência), com a carga em kg ao lado.
-   alvo: o que cada série pede (vai na meta do Treino). ini: valor inicial do campo (kg, repetições ou segundos) */
+   alvo: o que cada série pede (vai na meta do Treino). ini: valor inicial do campo (kg, repetições ou segundos).
+   fora: saiu do plano. Não aparece nos Ajustes nem no Treino e não dá para ligar; fica aqui só para os registros antigos
+   continuarem no Histórico, na lista de sessões e no backup */
 const EX=[
   {k:"maxhang", cat:"especifico", nome:"Max Hang",    curto:"Max Hang",  proto:"3 × 10 s na agarra de 20 mm",               alvo:"3 × 10 s", med:"carga", lev:false, maos:false, ini:13, cor:"#2E4057"},
   {k:"resist",  cat:"especifico", nome:"Resistência", curto:"Resist.",   proto:"3 × 6 repeaters de 7 s / 3 s, agarra de 20 mm", alvo:"3 × 6 repeaters de 7 s / 3 s", med:"series", lev:false, maos:false, ini:0, cor:"#463C6E"},
   {k:"edge",    cat:"especifico", nome:"Edge Lift",   curto:"Edge",      proto:"3 × 10 s por mão no bloco de 20 mm",         alvo:"3 × 10 s por mão", med:"carga", lev:true,  maos:true,  ini:27, cor:"#2F5A4A"},
   {k:"barra",   cat:"superior",   nome:"Barra Pronada", curto:"Barra",   proto:"3 × 5 repetições, descida em 3 a 4 s",       alvo:"3 × 5", med:"carga", lev:false, maos:false, ini:7,  cor:"#6E4230"},
   {k:"pinca",   cat:"especifico", nome:"Pinch",       curto:"Pinch",     proto:"3 × 8 puxadas por mão",                      alvo:"3 × 8 por mão", med:"carga", lev:true,  maos:true,  ini:14, cor:"#6B5A22"},
-  {k:"paralela",cat:"superior",   nome:"Paralela",    curto:"Paralela",  proto:"3 × 6 repetições",                           alvo:"3 × 6", med:"carga", lev:false, maos:false, ini:0,  cor:"#6E3348"},
-  {k:"desenv",  cat:"superior",   nome:"Desenvolvimento", curto:"Desenv.", proto:"3 × 8 repetições por braço, com halter",   alvo:"3 × 8 por braço", med:"carga", lev:true,  maos:true,  ini:0,  cor:"#5A3D6B"},
+  {k:"paralela",fora:true,cat:"superior",   nome:"Paralela",    curto:"Paralela",  proto:"3 × 6 repetições",                           alvo:"3 × 6", med:"carga", lev:false, maos:false, ini:0,  cor:"#6E3348"},
+  {k:"desenv",fora:true,  cat:"superior",   nome:"Desenvolvimento", curto:"Desenv.", proto:"3 × 8 repetições por braço, com halter",   alvo:"3 × 8 por braço", med:"carga", lev:true,  maos:true,  ini:0,  cor:"#5A3D6B"},
   {k:"flexao",  cat:"superior",   nome:"Flexão de Braço", curto:"Flexão", proto:"3 × 10 repetições, peso corporal",          alvo:"3 × 10", med:"reps", lev:false, maos:false, ini:10, cor:"#7A4A26"},
-  {k:"agacha",  cat:"inferior",   nome:"Agachamento", curto:"Agach.",    proto:"3 × 5 repetições com barra",                 alvo:"3 × 5", med:"carga", lev:true,  maos:false, ini:0,  cor:"#3E5A2C"},
-  {k:"terra",   cat:"inferior",   nome:"Terra Romeno", curto:"Terra",    proto:"3 × 8 repetições com barra",                 alvo:"3 × 8", med:"carga", lev:true,  maos:false, ini:0,  cor:"#55602A"},
+  {k:"agacha",fora:true,  cat:"inferior",   nome:"Agachamento", curto:"Agach.",    proto:"3 × 5 repetições com barra",                 alvo:"3 × 5", med:"carga", lev:true,  maos:false, ini:0,  cor:"#3E5A2C"},
+  {k:"terra",fora:true,   cat:"inferior",   nome:"Terra Romeno", curto:"Terra",    proto:"3 × 8 repetições com barra",                 alvo:"3 × 8", med:"carga", lev:true,  maos:false, ini:0,  cor:"#55602A"},
   {k:"bulgaro", cat:"inferior",   nome:"Agachamento Búlgaro", curto:"Búlgaro", proto:"3 × 10 repetições por perna, peso corporal", alvo:"3 × 10 por perna", med:"reps", lev:true, maos:true, membro:"perna", ini:10, cor:"#2C5A52"},
   {k:"pernas",  cat:"core",       nome:"Elevação de Pernas", curto:"Elev. pernas", proto:"3 × 8 repetições, pendurado na barra", alvo:"3 × 8", med:"reps", lev:false, maos:false, ini:8, cor:"#2E4A6B"},
   {k:"prancha", cat:"core",       nome:"Prancha Hollow", curto:"Hollow", proto:"3 × 30 s, peso corporal",                    alvo:"3 × 30 s", med:"tempo", lev:false, maos:false, ini:30, cor:"#3A5566"},
-  {k:"mala",    cat:"core",       nome:"Caminhada com Mala", curto:"Mala", proto:"3 × 30 m por mão, carga de um lado só",    alvo:"3 × 30 m por mão", med:"carga", lev:true,  maos:true,  ini:0,  cor:"#4A4470"}
+  {k:"mala",fora:true,    cat:"core",       nome:"Caminhada com Mala", curto:"Mala", proto:"3 × 30 m por mão, carga de um lado só",    alvo:"3 × 30 m por mão", med:"carga", lev:true,  maos:true,  ini:0,  cor:"#4A4470"}
 ];
 /* cortes de cada fase (Frango, Frangão e Máquina) na unidade da medida: % do peso, repetições,
    segundos ou séries completas. D.cortesMed guarda a medida dos cortes salvos (ver normalizar) */
@@ -952,7 +954,7 @@ const fmtSerie=(e,x)=>{const v=valSerie(e,x);return v===null?fmtCarga(e,x.c):fmt
 const membroDe=e=>e.membro||"mão";
 const nomeLado=(e,sl)=>{const m=membroDe(e);return m.charAt(0).toUpperCase()+m.slice(1)+(/E$/.test(sl)?" esquerda":" direita")};
 /* exercícios acompanhados: escolhidos nos Ajustes (D.ativos); desligar não apaga os registros */
-const ativo=e=>(Array.isArray(D.ativos)?D.ativos:ATIVOS_PADRAO).indexOf(e.k)>=0;
+const ativo=e=>!e.fora&&(Array.isArray(D.ativos)?D.ativos:ATIVOS_PADRAO).indexOf(e.k)>=0;
 const exAtivos=()=>EX.filter(ativo);
 /* exercícios de algum treino do plano (os outros só aparecem como extras, se ligados) */
 const NO_PLANO={};Object.keys(TREINOS).forEach(t=>TREINOS[t].itens.forEach(it=>{if(it.ex)NO_PLANO[it.ex]=t}));
@@ -981,7 +983,7 @@ function normalizar(d){
   if(d.tutorial&&typeof d.tutorial==="object")n.tutorial=d.tutorial;
   /* plano 3: saem Desenvolvimento, Paralela, Agachamento, Terra Romeno e Mala; ficam os 9 do plano.
      Os registros antigos continuam guardados e no histórico */
-  if(Array.isArray(d.ativos)&&d.plano===PLANO)n.ativos=d.ativos.filter((k,i,a)=>EX.some(e=>e.k===k)&&a.indexOf(k)===i);
+  if(Array.isArray(d.ativos)&&d.plano===PLANO)n.ativos=d.ativos.filter((k,i,a)=>EX.some(e=>e.k===k&&!e.fora)&&a.indexOf(k)===i);
   /* rotina do Emil e sessões de teste: só as datas */
   const em=listaDatas(d.emil);if(em.length)n.emil=em;
   const ts=listaDatas(d.testes);if(ts.length)n.testes=ts;
@@ -2565,7 +2567,7 @@ function telaAjustes(){
     '<p style="margin-top:6px">Toque num exercício, ligado ou não, para ver ou esconder os cortes das fases: quando o frango muda de fase. Cada um tem a sua medida: % do peso, repetições, segundos ou séries completas.</p>';
   CATS.forEach(c=>{
     h+='<h3 class="aj-cat">'+c[1]+'</h3><ul class="aj-ex">';
-    EX.filter(e=>e.cat===c[0]).forEach(e=>{const on=ativo(e),st=estadoAve(e),det=detAberto(e),md=MEDIDAS[medDe(e)];
+    EX.filter(e=>e.cat===c[0]&&!e.fora).forEach(e=>{const on=ativo(e),st=estadoAve(e),det=detAberto(e),md=MEDIDAS[medDe(e)];
       h+='<li data-ex="'+e.k+'"'+(on?"":' class="off"')+'><div class="aj-ex-lin"><button class="aj-ex-abre" data-a="aj-det" data-v="'+e.k+'" aria-expanded="'+det+'" aria-controls="cortes-'+e.k+'"><span class="av">'+(on?ave(e,{fase:st.fase,enf:st.enf,mini:true}):ovoEspera(e.cor,r1(.4+EX.indexOf(e)*.53%3.4)))+'</span><span class="aj-ex-tx"><b>'+e.nome+'</b><small>'+e.proto+'</small></span></button>'+
         '<button class="info-bt" data-a="info" data-v="'+e.k+'" aria-label="Como fazer: '+e.nome+'">'+ICONES.info+'</button>'+
         '<button class="chave" data-a="ativo" data-v="'+e.k+'" role="switch" aria-checked="'+on+'" aria-label="Acompanhar '+e.nome+'"></button></div>'+
