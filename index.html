@@ -663,6 +663,9 @@ body.em-tour .folha{padding-bottom:40vh}
 .chk-ic svg{width:30px;height:30px;display:block}
 .chk-ic.pop{animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
 .ex.emil{margin-top:8px}
+.chk-lin{gap:4px}
+.chk-bt{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.chk-lin .info-bt{flex:none}
 .extra-t{font-size:20px;color:var(--ink2);margin:18px 0 4px}
 .sobe{font-size:13px;color:var(--gema);margin:8px 0 0}
 .ciclo{display:grid;gap:2px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--s1);font-size:14px;color:var(--ink2)}
@@ -864,6 +867,46 @@ const REGISTRO={carga:"Terminou as 3 séries com a carga marcada? Marque como fe
   reps:"Ajuste as repetições no campo. Fez as 3 séries com esse número? Marque como feito. Não chegou lá? Marque como falha.",
   tempo:"Ajuste os segundos no campo. Segurou as 3 séries com esse tempo? Marque como feito. Não chegou lá? Marque como falha.",
   series:"Cada toque em Feito muda a conta: 3 séries completas, 2, 1 e falha. Completa é fazer os 6 repeaters sem soltar."};
+/* janela de informações dos itens do checklist e da rotina do Emil: como fazer, para que serve e cuidados.
+   Fontes: Treino, Kai Harada e Paradigm (notas do Drive). campus muda com a semana (par: dinâmicos) */
+const INFO_CHK={
+  aquec:{faz:"12 min. Elástico de ombro: rotação externa e abertura, 12 de cada. Pés na borda: puxe a agarra com o pé, parado, 3 × 5 s por pé. Escada de 4 a 5 boulders, do fácil até perto do limite. Em A e E, mais 1 a 2 esforços máximos de 3 a 5 s na agarra e 1 série de puxada explosiva.",
+    por:"Esquenta ombro, pés e dedos antes da carga. Dedo frio não vai ao limite.",cuid:"Suba o grau aos poucos na escada. Dedo reclamando: hoje fica no fácil."},
+  projeto:{faz:"25 min num boulder no seu limite. Até 6 tentativas a 100% por boulder, com descanso longo entre elas. Tentativa boa é com tudo, não pela metade.",
+    por:"Força no muro, com dedo e corpo ainda descansados.",cuid:"Caiu a qualidade, pare antes da 6ª. Dor moderada ou pior: troque por técnica leve."},
+  mobquadril:{faz:"8 min. Rolo de liberação em glúteo, adutor e coxa, devagar, 30 a 60 s por região. Depois, o drill de competição.",
+    por:"Quadril solto abre o drop knee, o heel hook e o pé alto.",cuid:"Rolo é pressão, não dor forte. Não role em cima de osso nem da lombar."},
+  ponte:{faz:"Deitado de costas, calcanhares numa toalha em chão liso. Suba o quadril em ponte e, lá em cima, deslize os calcanhares para longe e puxe de volta. 3 × 10.",
+    por:"Posterior de coxa forte: é a mesma puxada do heel hook.",cuid:"Quadril alto o tempo todo e lombar sem arquear. Deu cãibra, pausa e segue."},
+  abducao:{faz:"Deitado de lado, miniband acima dos joelhos, pernas esticadas. Suba a perna de cima um palmo e desça devagar. 2 × 15 por lado.",
+    por:"Glúteo médio: firma o quadril e ajuda no drop knee.",cuid:"Quadril empilhado, sem rolar para trás. A perna sobe levemente para trás, não para a frente."},
+  goodmorning:{faz:"Em pé, theraband preso embaixo dos pés e passando atrás do pescoço. Joelhos levemente dobrados, leve o quadril para trás com as costas retas até sentir a coxa de trás e volte apertando o glúteo. 2 × 10.",
+    por:"Posterior de coxa e lombar mais fortes e mais soltos.",cuid:"Costas retas do começo ao fim. Desça só até onde elas continuam retas."},
+  rollout:{faz:"De joelhos, mãos no rolo de 90 cm à frente. Role para a frente esticando o corpo até onde a lombar segura reta e volte puxando com o abdômen. 3 × 8.",
+    por:"Core que segura o corpo colado na parede, no teto e no negativo.",cuid:"Lombar não pode afundar. Comece curto e vá mais longe aos poucos."},
+  ponta:{faz:"Na ponta dos pés, peso no dedão, agache devagar e suba sem baixar o calcanhar. Mude o ângulo dos pés entre as repetições. 2 × 10.",
+    por:"Pé e tornozelo fortes para pisar em agarra pequena.",cuid:"Mão na parede se faltar equilíbrio. Joelho reclamou: agache menos."},
+  drills:{faz:"2 por semana, 10 min cada, em rodízio. Troca de peso: travessia lenta em que o pé de trás sai da parede antes de cada mão. Lunge filmado: filme de lado um lance abaixo do limite e veja se a perna estica toda antes de a mão sair, 3 × 3. Cypher curto: de duas agarras boas, balance a perna reta e pegue uma agarra a uns 30 cm, 2 × 5 por lado. Posição do quadril: o mesmo lance com o quadril aberto e depois fechado.",
+    por:"Coordenação nos lances: o lance se decide antes do salto.",cuid:"Lances abaixo do limite: o foco é o movimento, não mandar. Pegou na ponta dos dedos, diminua a distância."},
+  hooks:{faz:"Em boulders fáceis, 5 heel hooks e 5 toe hooks bons por perna. Bom é o pé que segura e puxa o corpo, não só encostado.",
+    por:"Pé que puxa tira peso dos dedos.",cuid:"No heel hook, não force o joelho torcido. Saia do hook com controle, sem soltar de uma vez."},
+  sublimit:{faz:"4 a 5 boulders um pouco abaixo do limite, que saem em 1 a 4 tentativas. Varie o estilo: teto, vertical, pinça, dinâmico.",
+    por:"Volume bom perto do limite, sem o cansaço do projeto.",cuid:"Passou de 4 tentativas, troque de boulder."},
+  elastico:{faz:"Elástico em volta das pontas dos dedos. Abra a mão contra o elástico e feche devagar. 2 × 20.",
+    por:"Fortalece quem abre os dedos e equilibra a mão que só fecha. Protege dedos e cotovelo.",cuid:"Movimento controlado. Elástico leve basta."},
+  escapular:{faz:"Pendurado na barra, braços esticados. Sem dobrar o cotovelo, puxe as escápulas para baixo e para trás e suba o corpo uns centímetros. Segure 1 s e desça devagar. 3 × 8.",
+    por:"Ombro ativo no pendurão e na puxada.",cuid:"Cotovelo sempre esticado. Ombro dolorido: faça com os pés no chão."},
+  ombro:{faz:"1) Gato-vaca empurrando o chão e mexendo a coluna inteira. 2) Alongamento de dorsal em 4 apoios. 3) Rotação externa com elástico, cotovelo e escápula parados. 4) Abertura com elástico na frente do peito, cotovelos parados. 5) Flexão só de escápula, sem dobrar o cotovelo.",
+    por:"Escalador tende a fechar os ombros: estes abrem e protegem.",cuid:"Leve de verdade: é ativação, não força. Nada de dor no ombro."},
+  along:{faz:"8 min com uma rotina do app Bend. Respire devagar e segure cada posição sem balançar.",
+    por:"Fecha o treino soltando o que foi usado.",cuid:"Alongar é desconforto leve, nunca dor."},
+  campus:d=>semanaPar(d)?{faz:"Lances dinâmicos abaixo do limite, filmando de lado para comparar com a semana anterior. Pernas primeiro, saia do braço esticado e leve o peso todo para o lado do alvo. No máximo 3 tentativas por série, com descanso longo.",
+      por:"Potência e coordenação nos lances.",cuid:"Pegue com folga, não na ponta dos dedos. Dedo cansado, sem lance em agarra ruim."}
+    :{faz:"Boulders feitos só com as mãos, sem os pés, nos níveis 1 e 2. Movimentos firmes e controlados, com descanso longo entre as tentativas.",
+      por:"Potência de puxada e pegada rápida.",cuid:"Só com dedo descansado e sem dor. Caiu a qualidade, pare."},
+  emil:{faz:"\"Emil's sub-max daily fingerboard routine\" do Crimpd: 18 pendurões leves de 10 s com 20 s de descanso, pés no chão. Esforço de 2 em 10.",
+    por:"Volume leve e frequente para os dedos se adaptarem, sem cansar.",cuid:"Fora de A e E. No dia de treino forte de dedo, deixe umas 6 h de distância. Dor nos dedos: pule."}
+};
 const CUIDADO_GERAL="Dor aguda, estalo ou formigamento: pare na hora e deixe os dedos descansarem.";
 const CUIDADOS={
   maxhang:"Aqueça antes: escalada leve e algumas pendurações sem carga. Ombros ativos, sem ficar pendurado \"solto\" nas articulações. Suba a carga aos poucos, de 0,5 em 0,5 kg.",
@@ -1818,16 +1861,18 @@ function semTreino(tv){
 /* item do checklist: só um toque de feito */
 function blocoChk(it,s){
   const k=it.chk,ok=!!(s&&s.chk&&s.chk[k]),nome=nomeItem(it,U.dia),det=detItem(it,U.dia);
-  return '<section class="ex chk'+(ok?" ok":"")+'" data-ex="chk-'+k+'"><button class="ex-top ex-btn" data-a="chk" data-v="'+k+'" aria-pressed="'+ok+'" aria-label="'+esc(nome)+(ok?": feito. Toque para desmarcar":": toque quando fizer")+'">'+
-    '<span class="av chk-ic'+(U.pop==="chk:"+k?" pop":"")+'">'+(ok?IC_OK:IC_VAZIO)+'</span><div><h2>'+esc(nome)+'</h2>'+(det?'<p class="proto">'+esc(det)+'</p>':"")+'</div></button></section>';
+  return '<section class="ex chk'+(ok?" ok":"")+'" data-ex="chk-'+k+'"><div class="ex-top chk-lin"><button class="ex-btn chk-bt" data-a="chk" data-v="'+k+'" aria-pressed="'+ok+'" aria-label="'+esc(nome)+(ok?": feito. Toque para desmarcar":": toque quando fizer")+'">'+
+    '<span class="av chk-ic'+(U.pop==="chk:"+k?" pop":"")+'">'+(ok?IC_OK:IC_VAZIO)+'</span><div><h2>'+esc(nome)+'</h2>'+(det?'<p class="proto">'+esc(det)+'</p>':"")+'</div></button>'+
+    '<button class="info-bt" data-a="info" data-v="chk:'+k+'" aria-label="Como fazer: '+esc(nome)+'">'+ICONES.info+'</button></div></section>';
 }
 /* rotina do Emil: fora dos treinos A e E. Só guarda a data, sem sequência nem cobrança */
 function blocoEmil(tv){
   const d=U.dia,ok=emilEm(d),t=tv.t||tv.reg;
   if(!ok&&(t==="A"||t==="E"))return "";
-  return '<section class="ex chk emil'+(ok?" ok":"")+'" data-ex="emil"><button class="ex-top ex-btn" data-a="emil" aria-pressed="'+ok+'" aria-label="Rotina do Emil: '+(ok?"feita. Toque para desmarcar":"toque quando fizer")+'">'+
+  return '<section class="ex chk emil'+(ok?" ok":"")+'" data-ex="emil"><div class="ex-top chk-lin"><button class="ex-btn chk-bt" data-a="emil" aria-pressed="'+ok+'" aria-label="Rotina do Emil: '+(ok?"feita. Toque para desmarcar":"toque quando fizer")+'">'+
     '<span class="av chk-ic'+(U.pop==="emil"?" pop":"")+'">'+(ok?IC_OK:IC_VAZIO)+'</span><div><h2>Rotina do Emil'+(ok?' · feito '+(d===hoje()?"hoje":"neste dia"):"")+'</h2>'+
-    '<p class="proto">18 pendurões leves de 10 s / 20 s, pés no chão. Deixe 6 h de distância de treino forte de dedo.</p></div></button></section>';
+    '<p class="proto">18 pendurões leves de 10 s / 20 s, pés no chão. Deixe 6 h de distância de treino forte de dedo.</p></div></button>'+
+    '<button class="info-bt" data-a="info" data-v="chk:emil" aria-label="Como fazer: Rotina do Emil">'+ICONES.info+'</button></div></section>';
 }
 /* exercício com frango: campo (kg, repetições ou segundos) e o botão Feito */
 function blocoEx(e,s){
@@ -2710,6 +2755,15 @@ function folha(){
   }
   if(U.folha==="dia"&&U.diaAg)return folhaDia(U.diaAg);
   if(U.folha==="conq")return folhaConq(U.conq);
+  if(U.folha==="info"&&/^chk:/.test(U.info||"")&&INFO_CHK[U.info.slice(4)]){
+    const k=U.info.slice(4),q=INFO_CHK[k],i=typeof q==="function"?q(U.dia):q,tv=treinoVisto(U.dia);
+    const it=k==="emil"?{nome:"Rotina do Emil",det:"18 pendurões leves de 10 s / 20 s, pés no chão."}:
+      ((tv.t?TREINOS[tv.t].itens:[]).find(x=>x.chk===k)||[].concat.apply([],Object.keys(TREINOS).map(t=>TREINOS[t].itens)).find(x=>x.chk===k));
+    const lin=(t,x)=>'<li><b>'+t+'</b>'+esc(x)+'</li>';
+    return '<div class="fundo'+(U.abre?" abre":"")+'" data-a="fundo"><div class="folha" role="dialog" aria-modal="true" aria-labelledby="f-t"><h2 id="f-t">'+esc(nomeItem(it,U.dia))+'</h2><p class="sub">'+esc(detItem(it,U.dia)||"")+'</p><ul class="info-lista">'+
+      lin("Como fazer",i.faz)+lin("Para que serve",i.por)+lin("Cuidados",i.cuid)+
+      '</ul><button class="btn" data-a="fundo-fechar">Entendi</button></div></div>';
+  }
   if(U.folha==="info"&&INFO[U.info]){
     const e=EX.find(x=>x.k===U.info),i=Object.assign({cuid:CUIDADOS[e.k]||""},INFO[e.k]);
     const lin=(t,x)=>'<li><b>'+t+'</b>'+esc(x)+'</li>';
