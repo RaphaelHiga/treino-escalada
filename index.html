@@ -576,6 +576,18 @@ nav button.centro[aria-current=page] svg{background:var(--gema);color:var(--gema
 .tour-balao.centro .tour-pular{margin:0}
 .tour-balao.centro .tour-ok{width:100%;height:48px;font-size:16px}
 .aj .btn.tour-rever{margin-top:12px}
+.plan h2{margin-bottom:2px}
+.plan-abre{width:100%;font:inherit;color:inherit;letter-spacing:inherit}
+.plan-st{font-size:13px!important;color:var(--ink3)!important}
+#plan-corpo{margin-top:10px}
+.plan-l{display:block;font-size:12px;color:var(--ink3);margin:12px 0 4px}
+.plan-in{display:block;width:100%;height:46px;border:0;border-radius:12px;background:var(--s1);color:var(--ink);font-size:15px;padding:0 12px;font-family:inherit}
+.plan-tk{display:flex;gap:8px}
+.plan-tk .plan-in{flex:1;min-width:0;font-variant-numeric:tabular-nums}
+.plan-tk .btn{width:auto;flex:none;padding:0 14px;height:46px}
+.plan-teste{margin-top:8px;color:var(--d3)!important}
+.plan-teste.ok{color:var(--gema)!important}
+.plan-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:15px}
 /* sobra embaixo durante o tutorial: até o último item pode subir para o alto da tela */
 body.em-tour #app{padding-bottom:60vh}
 body.em-tour .folha{padding-bottom:40vh}
@@ -1017,7 +1029,7 @@ function carregar(){
   gravar(d);
   return d;
 }
-function gravar(d){gravar.v=(gravar.v||0)+1;if(TOUR.ativo||gravar.desligado)return;try{localStorage.setItem(K3,JSON.stringify(d||D))}catch(e){if(!gravar.falhou){gravar.falhou=true;toast("Não consegui salvar no aparelho. Exporte um backup.")}}}
+function gravar(d){gravar.v=(gravar.v||0)+1;if(TOUR.ativo||gravar.desligado)return;try{localStorage.setItem(K3,JSON.stringify(d||D));agendarSync()}catch(e){if(!gravar.falhou){gravar.falhou=true;toast("Não consegui salvar no aparelho. Exporte um backup.")}}}
 /* gravar.v conta as gravações: o render refaz a checagem de conquistas quando ela muda (e no
    primeiro render, que começa de render.v vazio) */
 gravar.v=0;
@@ -1043,6 +1055,16 @@ function datas(){
 let MEMO=null;
 const memo=(k,fazer)=>{if(!MEMO)return fazer();if(!(k in MEMO))MEMO[k]=fazer();return MEMO[k]};
 
+/* ================= planilha do Google ================= */
+/* cópia dos registros numa planilha (Apps Script publicado como app da Web, ver apps-script/LEIAME.md).
+   O localStorage segue como fonte da verdade e o app funciona sem internet. Cada dia vira um retrato:
+   as linhas de cada aba daquele dia, já prontas (o script só apaga a data e grava de novo).
+   KS guarda, por dia, a assinatura do retrato que a planilha confirmou: dia diferente vai de novo, dia que
+   sumiu vai como excluir, e o que falhou continua diferente até o próximo envio (a fila offline).
+   KP guarda URL, token e o envio automático. KS e KP ficam fora de D: não entram no backup */
+const KS=K3+"-sync",KP=K3+"-planilha",LOTE_SYNC=60,ESPERAS_SYNC=[3e4,12e4,6e5,36e5],INTERVALO_SYNC=3e5,DEBOUNCE_SYNC=4000;
+/* rodando: envio em curso (de e total: o progresso); falhas e prox: espera crescente depois de erro */
+const SY={rodando:false,de:0,total:0,falhas:0,prox:0,tm:null,deb:null,denovo:false,erro:"",teste:null};
 let D=carregar();
 /* carga sem nenhuma série registrada volta a 0 (ajuste de + e − sem registrar não conta) */
 (function(){let mudou=false;["carga","valor"].forEach(q=>Object.keys(D[q]||{}).forEach(sl=>{
@@ -1652,7 +1674,137 @@ function importar(txt){
 function confirmarImport(){
   const d=U.imp;if(!d)return;
   try{localStorage.setItem(K3+"-antes-import",JSON.stringify(D))}catch(e){}
-  D=d;D.fases={};U.imp=null;U.folha=null;verificarFases();gravar();toast("Backup importado");render();
+  D=d;D.fases={};U.imp=null;U.folha=null;verificarFases();marcarReenvio();gravar();toast("Backup importado");render();
+}
+/* ----- planilha: retrato do dia, fila e envio ----- */
+const lerLS=(k,p)=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==="object"?v:p}catch(e){return p}};
+const salvarLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function cfgPlan(){const c=lerLS(KP,{});return {url:typeof c.url==="string"?c.url:"",token:typeof c.token==="string"?c.token:"",auto:!!c.auto,quando:+c.quando||0}}
+const salvarCfg=c=>salvarLS(KP,c);
+const planPronta=c=>!!(c.url&&c.token);
+/* assinatura curta do retrato (FNV-1a de 32 bits mais o tamanho) */
+function hashTxt(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+"."+t.length}
+const simNao=b=>b?"sim":"não";
+const hhmm=t=>{if(!t)return "";const x=new Date(t);return isNaN(x)?"":pad(x.getHours())+":"+pad(x.getMinutes())};
+const diaDe=t=>{const x=new Date(t);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
+/* dias com algum registro: sessão, pesagem, Emil ou teste */
+function diasComDados(){
+  const q=new Set(Object.keys(D.sessoes));
+  D.pesos.forEach(p=>q.add(p.data));(D.emil||[]).forEach(d=>q.add(d));(D.testes||[]).forEach(d=>q.add(d));
+  return [...q].filter(dataOk).sort();
+}
+/* as linhas de cada aba num dia, com os mesmos nomes, medidas, lados e % do peso do app.
+   peso_kg_do_dia é o peso em vigor (a última pesagem até o dia). enviado_em entra só na hora do envio */
+function retratoDia(d){
+  const s=D.sessoes[d],L={Sessoes:[],Series:[],Checklist:[],Pesos:[],Emil:[],Testes:[]};
+  if(s){
+    const t=treinoDe(s)||"",dor=s.dor&&Object.keys(s.dor).length?s.dor:null,c=semanaCiclo(d),pk=pesoEm(d);
+    const pontos=dor?Object.keys(dor).map(k=>{const q=k.split(":");return q[0]+" "+q[1]+" "+(/^[A-Z]{2,3}$/.test(q[2])?q[2]:q[2].toLowerCase())+" "+INTENS[dor[k]-1]}).join("; "):"";
+    const resp=s.esforco!=null||s.escalada!=null||!!s.descanso;
+    L.Sessoes.push([d,t,t?TREINOS[t].lugar==="casa"?"casa":"ginásio":"",simNao(s.descanso),s.esforco!=null?s.esforco:"",
+      dor?Math.max.apply(null,Object.keys(dor).map(k=>dor[k])):resp?0:"",pontos,
+      s.escalada?"sim":s.escalada===false?"não":"",s.escalada?s.escalada.min:"",s.escalada?s.escalada.int:"",
+      pk!==null?pk:"",c&&!c.antes?c.sem:"",""]);
+    /* séries na ordem de EX, a esquerda antes da direita. Registro antigo sem repetições ou segundos sai em kg, como no app */
+    const ord=sl=>{const i=EX.indexOf(exDe(sl));return i<0?99:i};
+    Object.keys(s.s||{}).sort((a,b)=>ord(a)-ord(b)||(/E$/.test(b)?1:0)-(/E$/.test(a)?1:0)).forEach(sl=>{
+      const e=exDe(sl);
+      (s.s[sl]||[]).forEach((x,i)=>{
+        if(!x)return;
+        if(!e){L.Series.push([d,t,sl,sl,"carga","",i+1,num(x.c)!==null?num(x.c):"","kg",simNao(x.ok),"",hhmm(x.t)]);return}
+        const v=valSerie(e,x),m=v===null?"carga":medDe(e),r=(m==="carga"||m==="series")&&pk!==null?rel(e,x.c,d):null;
+        L.Series.push([d,t,e.k,e.nome,m,e.maos?nomeLado(e,sl).toLowerCase():"",i+1,v===null?x.c:v,MEDIDAS[m].un,simNao(x.ok),r!==null?r1(r):"",hhmm(x.t)]);
+      });
+    });
+    if(t){const ch=s.chk||{},no={};
+      TREINOS[t].itens.forEach(it=>{if(!it.chk)return;no[it.chk]=1;L.Checklist.push([d,t,nomeItem(it,d),simNao(ch[it.chk])])});
+      Object.keys(ch).forEach(k=>{if(!no[k]&&ch[k])L.Checklist.push([d,t,k,"sim"])});
+    }
+  }
+  D.pesos.forEach(p=>{if(p.data===d)L.Pesos.push([d,p.kg])});
+  if(emilEm(d))L.Emil.push([d]);
+  if(testeEm(d))L.Testes.push([d]);
+  return {data:d,linhas:L,sig:hashTxt(JSON.stringify(L))};
+}
+/* o que falta a planilha confirmar: dias novos ou alterados e dias que sumiram */
+function pendentesSync(){
+  const m=lerLS(KS,{}),out=[],tem={};
+  diasComDados().forEach(d=>{tem[d]=1;const r=retratoDia(d);if(m[d]!==r.sig)out.push(r)});
+  Object.keys(m).forEach(d=>{if(!tem[d])out.push({data:d,excluir:true})});
+  return out;
+}
+/* marca tudo como não confirmado: vai tudo de novo, e o que não existe mais sai da planilha */
+function marcarReenvio(){const m=lerLS(KS,{});Object.keys(m).forEach(d=>{m[d]="?"});salvarLS(KS,m)}
+/* POST em text/plain (sem preflight de CORS); o fetch segue o redirecionamento do Apps Script */
+async function postPlanilha(c,corpo){
+  const ctl=typeof AbortController==="function"?new AbortController():null,tm=setTimeout(()=>{if(ctl)ctl.abort()},45000);
+  let r;
+  try{r=await fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:c.token},corpo)),redirect:"follow",signal:ctl?ctl.signal:undefined})}
+  catch(e){throw new Error(e&&e.name==="AbortError"?"O script demorou demais para responder.":navigator.onLine===false?"Sem internet.":"Sem resposta do script. Confira a URL.")}
+  finally{clearTimeout(tm)}
+  if(!r.ok)throw new Error("O script respondeu com erro "+r.status+".");
+  let j;try{j=JSON.parse(await r.text())}catch(e){throw new Error("Resposta estranha. Confira se o script está publicado para qualquer pessoa.")}
+  if(!j||j.ok!==true)throw new Error(j&&j.erro?String(j.erro):"O script recusou o envio.");
+  return j;
+}
+/* envia o que falta em lotes de LOTE_SYNC dias. forcar: vale com o envio automático desligado e sem esperar */
+async function sincronizar(forcar){
+  const c=cfgPlan();
+  if(TOUR.ativo||!planPronta(c)||(!c.auto&&!forcar))return;
+  if(SY.rodando){SY.denovo=true;return}
+  if(!forcar&&Date.now()<SY.prox)return;
+  clearTimeout(SY.tm);SY.tm=null;
+  if(navigator.onLine===false){SY.erro="Sem internet.";statusSync();return}
+  SY.rodando=true;SY.de=0;SY.total=0;
+  try{
+    for(let volta=0;volta<500;volta++){
+      const pend=pendentesSync();if(!pend.length)break;
+      SY.total=Math.max(SY.total,SY.de+pend.length);
+      const lote=pend.slice(0,LOTE_SYNC),agora=hoje()+" "+hhmm(Date.now());
+      lote.forEach(r=>{if(r.linhas&&r.linhas.Sessoes[0])r.linhas.Sessoes[0][12]=agora});
+      statusSync();
+      const j=await postPlanilha(c,{acao:"dias",dias:lote.map(r=>r.excluir?{data:r.data,excluir:true}:{data:r.data,linhas:r.linhas})});
+      /* só o que a planilha confirmou sai da fila */
+      const ok=new Set(Array.isArray(j.dias)?j.dias:[]),m=lerLS(KS,{});
+      lote.forEach(r=>{if(!ok.has(r.data))return;if(r.excluir)delete m[r.data];else m[r.data]=r.sig});
+      salvarLS(KS,m);
+      SY.de+=lote.filter(r=>ok.has(r.data)).length;
+      if(lote.some(r=>!ok.has(r.data)))throw new Error("A planilha não confirmou todos os dias.");
+    }
+    SY.falhas=0;SY.prox=0;SY.erro="";
+    const c2=cfgPlan();c2.quando=Date.now();salvarCfg(c2);
+  }catch(e){
+    SY.falhas++;
+    const w=ESPERAS_SYNC[Math.min(SY.falhas,ESPERAS_SYNC.length)-1];
+    SY.prox=Date.now()+w;SY.erro=e&&e.message||"Falha no envio.";
+    SY.tm=setTimeout(()=>sincronizar(),w);
+  }finally{
+    SY.rodando=false;SY.de=0;SY.total=0;statusSync();
+    if(SY.denovo){SY.denovo=false;agendarSync(1000)}
+  }
+}
+/* depois de gravar: espera uns segundos de calma e envia (respeita a espera depois de erro) */
+function agendarSync(ms){clearTimeout(SY.deb);SY.deb=setTimeout(()=>sincronizar(),ms||DEBOUNCE_SYNC)}
+function quandoTxt(t){const d=diaDe(t);return (d===hoje()?"hoje":d===somaDias(hoje(),-1)?"ontem":dm(d))+" "+hhmm(t)}
+/* status em uma linha, sem animação */
+function textoSync(){
+  const c=cfgPlan();
+  if(!planPronta(c))return "Sem planilha ligada.";
+  if(SY.rodando)return "Enviando "+SY.de+" de "+SY.total+(SY.total>1?" dias":" dia");
+  const n=pendentesSync().length;
+  if(!n)return c.quando?"Tudo enviado · "+quandoTxt(c.quando):"Tudo enviado";
+  return n+(n>1?" dias":" dia")+" para enviar"+(!c.auto?" · envio automático desligado":SY.erro?" · "+SY.erro.replace(/\.$/,"")+(SY.prox>Date.now()?". Nova tentativa às "+hhmm(SY.prox):""):"");
+}
+function statusSync(){const el=$("#plan-status");if(el)el.textContent=textoSync()}
+/* token de 32 caracteres (letras e números), sem viés */
+function gerarToken(){
+  const a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";let t="";
+  while(t.length<32){const b=crypto.getRandomValues(new Uint8Array(48));for(const x of b){if(x<248&&t.length<32)t+=a[x%62]}}
+  return t;
+}
+function copiarTexto(txt,el){
+  const ok=()=>toast("Token copiado"),manual=()=>{try{el.select();if(document.execCommand("copy"))return ok()}catch(e){}toast("Não deu para copiar. Selecione e copie à mão.")};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,manual);else manual();
 }
 function resumoDados(d){
   const ds=Object.keys(d.sessoes).sort();
@@ -2556,6 +2708,21 @@ function folhaDia(d){
   h+='<div class="linha-bt"><button class="btn sec" data-a="fundo-fechar">Fechar</button><button class="btn" data-a="abrir" data-v="'+d+'">'+(s?"Editar este dia":"Registrar este dia")+'</button></div></div></div>';
   return h;
 }
+/* Ajustes: planilha do Google, recolhida até tocar no título. O status fica sempre à vista */
+function secaoPlanilha(){
+  const c=cfgPlan(),ab=!!U.ajPlan,pr=planPronta(c);
+  let h='<section class="aj plan" id="aj-planilha" data-ex="planilha"><h2><button class="aj-ex-abre plan-abre" data-a="plan-abre" aria-expanded="'+ab+'" aria-controls="plan-corpo">Planilha do Google</button></h2>'+
+    '<p class="plan-st" id="plan-status" role="status">'+esc(textoSync())+'</p>';
+  if(ab)h+='<div id="plan-corpo"><p>Cada registro vai sozinho para uma planilha no seu Drive. O app segue funcionando sem internet: o que ficar para trás vai na próxima conexão. O passo a passo está em apps-script/LEIAME.md, no repositório do app.</p>'+
+    '<label class="plan-l" for="plan-url">URL do app da Web</label><input class="plan-in" id="plan-url" data-a="plan-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(c.url)+'">'+
+    '<label class="plan-l" for="plan-token">Token</label><div class="plan-tk"><input class="plan-in" id="plan-token" data-a="plan-token" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(c.token)+'">'+
+    '<button class="btn sec" data-a="plan-gerar">Gerar</button><button class="btn sec" data-a="plan-copiar"'+(c.token?"":" disabled")+'>Copiar</button></div>'+
+    '<div class="linha-bt"><button class="btn sec" data-a="plan-testar"'+(pr?"":" disabled")+'>Testar conexão</button></div>'+
+    (SY.teste?'<p class="plan-teste'+(SY.teste.ok?" ok":"")+'">'+esc(SY.teste.txt)+'</p>':"")+
+    '<div class="plan-auto"><span>Enviar automaticamente</span><button class="chave" data-a="plan-auto" role="switch" aria-checked="'+(c.auto&&pr)+'" aria-label="Enviar automaticamente"></button></div>'+
+    '<div class="linha-bt"><button class="btn sec" data-a="plan-tudo"'+(pr&&!SY.rodando?"":" disabled")+'>Enviar tudo de novo</button></div></div>';
+  return h+'</section>';
+}
 function telaAjustes(){
   let h='<header class="topo fixo'+(window.scrollY>4?" rolou":"")+'"><div><button class="voltar" data-a="tela" data-v="treino">‹ Treino</button><h1>Ajustes</h1></div></header>';
   const cs=semanaCiclo(hoje());
@@ -2577,6 +2744,7 @@ function telaAjustes(){
   });
   h+='<div class="linha-bt"><button class="btn sec" data-a="cortes-padrao">Voltar aos cortes sugeridos</button></div></section>';
   h+='<section class="aj"><h2>Backup</h2><p>Os registros ficam neste aparelho. Exporte de vez em quando para não perder nada.</p><p style="margin-top:6px;color:var(--ink3)">'+(D.ultimoBackup?"Último backup: "+dm(D.ultimoBackup)+"/"+D.ultimoBackup.slice(0,4):"Nenhum backup ainda")+'</p><div class="linha-bt"><button class="btn sec" data-a="exportar">Exportar</button><button class="btn sec" data-a="importar">Importar</button></div></section>';
+  h+=secaoPlanilha();
   h+='<section class="aj" id="aj-tutorial"><h2>Tutorial</h2><p>Esqueceu onde fica alguma coisa? O frango mostra tudo de novo, com dados de exemplo.</p><button class="btn sec tour-rever" data-a="tutorial">Ver tutorial de novo</button></section>';
   h+='<section class="aj" id="aj-apagar"><h2>Apagar dados</h2><p>Apaga treinos, pesagens, conquistas e ajustes deste celular e deixa o app como novo.</p><button class="btn perigo" data-a="apagar">Apagar todos os dados</button></section>';
   return h;
@@ -2916,6 +3084,15 @@ document.addEventListener("click",ev=>{
     case "aj-det":alternarDet(v);break;
     case "ciclo-hoje":D.ciclo={ini:hoje()};gravar();toast("Ciclo começa nesta semana");render();break;
     case "ciclo-limpar":{const ant=D.ciclo;delete D.ciclo;gravar();render();toast("Ciclo tirado",()=>{D.ciclo=ant;gravar();render()});break}
+    case "plan-abre":animarBloco("planilha",()=>{U.ajPlan=!U.ajPlan;render()});break;
+    case "plan-gerar":{const c=cfgPlan(),ant=c.token;c.token=gerarToken();salvarCfg(c);SY.teste=null;render();
+      if(ant)toast("Token novo: troque também no script",()=>{const q=cfgPlan();q.token=ant;salvarCfg(q);render()});else toast("Token gerado. Copie e cole no script");break}
+    case "plan-copiar":{const c=cfgPlan();if(c.token)copiarTexto(c.token,$("#plan-token"));break}
+    case "plan-testar":{const c=cfgPlan();if(!planPronta(c))break;SY.teste={ok:false,txt:"Testando..."};render();
+      postPlanilha(c,{acao:"ping"}).then(j=>{SY.teste={ok:true,txt:"Conectado"+(j.planilha?" à planilha "+j.planilha:"")};if(c.auto){SY.prox=0;agendarSync(500)}},e=>{SY.teste={ok:false,txt:e.message}}).then(render);break}
+    case "plan-auto":{const c=cfgPlan();if(!planPronta(c)){toast("Preencha a URL e o token antes");break}
+      c.auto=!c.auto;salvarCfg(c);render();toast(c.auto?"Envio automático ligado":"Envio automático desligado");if(c.auto){SY.prox=0;sincronizar()}break}
+    case "plan-tudo":{const c=cfgPlan();if(!planPronta(c)||SY.rodando)break;marcarReenvio();SY.prox=0;SY.falhas=0;SY.erro="";toast("Enviando tudo de novo");sincronizar(true).then(render);statusSync();break}
     case "cortes-padrao":D.cortes=JSON.parse(JSON.stringify(CORTES));verificarFases();gravar();toast("Cortes restaurados");render();break;
   }
 });
@@ -2925,6 +3102,20 @@ document.addEventListener("change",ev=>{
   if(t.dataset.a==="carga"){const sl=t.dataset.s,v=num(t.value),e=exDe(sl);if(v===null){t.value=nf1.format(valorAtual(sl));return}
     const x=semCarga(e)?Math.max(0,Math.round(v)):e.lev?Math.max(0,r1(v)):r1(v);
     if(semCarga(e))D.valor[sl]=x;else D.carga[sl]=x;t.value=nf1.format(x);atualizarMeta(e);gravar()}
+  else if(t.dataset.a==="plan-url"){
+    const c=cfgPlan(),v=t.value.trim();
+    if(v&&!/^https:\/\/script\.google\.com\//.test(v)){t.value=c.url;toast("A URL começa com https://script.google.com/");return}
+    if(v===c.url)return;
+    /* planilha nova: tudo vai de novo */
+    if(c.url&&v)marcarReenvio();
+    c.url=v;if(!planPronta(c))c.auto=false;salvarCfg(c);SY.teste=null;SY.prox=0;SY.erro="";render();toast(v?"URL salva":"URL apagada");
+  }
+  else if(t.dataset.a==="plan-token"){
+    const c=cfgPlan(),v=t.value.trim();
+    if(v&&v.length<16){t.value=c.token;toast("Token curto demais: use Gerar");return}
+    if(v===c.token)return;
+    c.token=v;if(!planPronta(c))c.auto=false;salvarCfg(c);SY.teste=null;SY.prox=0;SY.erro="";render();toast(v?"Token salvo":"Token apagado");
+  }
   else if(t.dataset.a==="ciclo-ini"){
     if(!dataOk(t.value)){t.value=D.ciclo?D.ciclo.ini:"";return}
     D.ciclo={ini:t.value};gravar();toast("Início do ciclo salvo");render();
@@ -3395,6 +3586,12 @@ try{history.replaceState({raiz:1},"")}catch(x){}
 verificarFasesAoAbrir();
 render();
 abertura();
+/* planilha: envia ao abrir, ao voltar para o app, quando a internet volta e a cada 5 min */
+setTimeout(()=>sincronizar(),2000);
+setInterval(()=>sincronizar(),INTERVALO_SYNC);
+addEventListener("online",()=>{SY.prox=0;sincronizar()});
+addEventListener("offline",statusSync);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sincronizar()});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}}
 })();
