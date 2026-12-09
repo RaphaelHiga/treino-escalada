@@ -831,17 +831,18 @@ const AQUEC="12 min: elástico de ombro, pés na borda e escada de 4 a 5 boulder
 const TREINOS={
   A:{nome:"Força",lugar:"ginasio",itens:[
     {chk:"aquec",nome:"Aquecimento",det:AQUEC+" Mais 1 a 2 esforços máximos de 3 a 5 s."},
-    {ex:"maxhang"},{ex:"barra"},
-    {chk:"projeto",nome:"Boulder no limite",det:"Projeto, 25 min. Até 6 tentativas a 100% por boulder."}]},
+    {ex:"maxhang"},
+    {chk:"projeto",nome:"Boulder no limite",det:"Projeto, 25 min. Até 6 tentativas a 100% por boulder."},
+    {ex:"barra"}]},
   B:{nome:"Inferiores e core",lugar:"casa",itens:[
-    {chk:"mobquadril",nome:"Mobilidade de quadril",det:"8 min: rolo e drill de competição."},
+    {chk:"mobquadril",nome:"Mobilidade de quadril",det:"8 min: rolo e sequência do joelho alto."},
+    {chk:"ponta",nome:"Agachamento na ponta dos pés (ativação)",det:"2 × 10"},
     {ex:"bulgaro"},
     {chk:"ponte",nome:"Ponte deslizando o calcanhar",det:"3 × 10"},
-    {chk:"abducao",nome:"Abdução de quadril",det:"2 × 15 por lado, com miniband"},
     {chk:"goodmorning",nome:"Good morning",det:"2 × 10, com theraband"},
+    {chk:"abducao",nome:"Abdução de quadril",det:"2 × 15 por lado, com miniband"},
     {ex:"pernas"},
-    {chk:"rollout",nome:"Rollout no rolo",det:"3 × 8"},
-    {chk:"ponta",nome:"Agachamento na ponta dos pés",det:"2 × 10"}]},
+    {chk:"rollout",nome:"Rollout no rolo",det:"3 × 8"}]},
   C:{nome:"Técnica e coordenação",lugar:"ginasio",itens:[
     {chk:"aquec",nome:"Aquecimento",det:AQUEC},
     {chk:"drills",nome:"2 drills de coordenação",det:"Rodízio: troca de peso, lunge filmado, cypher curto e posição do quadril. 10 min cada."},
@@ -857,8 +858,8 @@ const TREINOS={
     {chk:"along",nome:"Alongamento",det:"8 min, no Bend."}]},
   E:{nome:"Potência",lugar:"ginasio",itens:[
     {chk:"aquec",nome:"Aquecimento",det:AQUEC+" Mais 1 a 2 esforços máximos de 3 a 5 s."},
-    {ex:"edge"},
     {chk:"campus",nome:d=>semanaPar(d)?"Dinâmicos filmados":"Campus boulders",det:d=>semanaPar(d)?"Semana par: dinâmicos, filmando para comparar.":"Semana ímpar: campus boulders, níveis 1 e 2."},
+    {ex:"edge"},
     {ex:"pinca"}]}
 };
 const FILAS={ginasio:["A","C","E"],casa:["B","D"]};
@@ -886,7 +887,7 @@ const INFO_CHK={
     por:"Esquenta ombro, pés e dedos antes da carga. Dedo frio não vai ao limite.",cuid:"Suba o grau aos poucos na escada. Dedo reclamando: hoje fica no fácil."},
   projeto:{faz:"25 min num boulder no seu limite. Até 6 tentativas a 100% por boulder, com descanso longo entre elas. Tentativa boa é com tudo, não pela metade.",
     por:"Força no muro, com dedo e corpo ainda descansados.",cuid:"Caiu a qualidade, pare antes da 6ª. Dor moderada ou pior: troque por técnica leve."},
-  mobquadril:{faz:"8 min. Rolo de liberação em glúteo, adutor e coxa, devagar, 30 a 60 s por região. Depois, o drill de competição.",
+  mobquadril:{faz:"8 min. Rolo de liberação em glúteo, adutor e coxa, devagar, 30 a 60 s por região. Depois, a sequência do joelho alto em cada perna: 10 elevações de joelho, 5 s segurando o joelho no alto sem as mãos e 30 s de afundo relaxando o flexor do quadril, tirando a perna da frente do chão no fim.",
     por:"Quadril solto abre o drop knee, o heel hook e o pé alto.",cuid:"Rolo é pressão, não dor forte. Não role em cima de osso nem da lombar."},
   ponte:{faz:"Deitado de costas, calcanhares numa toalha em chão liso. Suba o quadril em ponte e, lá em cima, deslize os calcanhares para longe e puxe de volta. 3 × 10.",
     por:"Posterior de coxa forte: é a mesma puxada do heel hook.",cuid:"Quadril alto o tempo todo e lombar sem arquear. Deu cãibra, pausa e segue."},
