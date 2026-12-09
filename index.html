@@ -1800,7 +1800,10 @@ async function sincronizar(forcar){
   if(navigator.onLine===false){SY.erro="Sem internet.";statusSync();return}
   SY.rodando=true;SY.de=0;SY.total=0;
   try{
+    let parou=false;
     for(let volta=0;volta<500;volta++){
+      /* o tutorial troca D pelos dados de exemplo: para antes do próximo lote */
+      if(TOUR.ativo){parou=true;SY.denovo=true;break}
       const pend=pendentesSync();if(!pend.length)break;
       SY.total=Math.max(SY.total,SY.de+pend.length);
       const lote=pend.slice(0,LOTE_SYNC),agora=hoje()+" "+hhmm(Date.now());
@@ -1814,13 +1817,14 @@ async function sincronizar(forcar){
       SY.de+=lote.filter(r=>ok.has(r.data)).length;
       if(lote.some(r=>!ok.has(r.data)))throw new Error("A planilha não confirmou todos os dias.");
     }
+    if(parou)return;
     SY.falhas=0;SY.prox=0;SY.erro="";
     const c2=cfgPlan();c2.quando=Date.now();salvarCfg(c2);
   }catch(e){
     SY.falhas++;
     const w=ESPERAS_SYNC[Math.min(SY.falhas,ESPERAS_SYNC.length)-1];
     SY.prox=Date.now()+w;SY.erro=e&&e.message||"Falha no envio.";
-    SY.tm=setTimeout(()=>sincronizar(),w);
+    SY.tm=setTimeout(()=>sincronizar(forcar),w);
   }finally{
     SY.rodando=false;SY.de=0;SY.total=0;statusSync();
     if(SY.denovo){SY.denovo=false;agendarSync(1000)}
@@ -3102,7 +3106,7 @@ document.addEventListener("click",ev=>{
     case "card":U.card=v||null;render.ultima=null;render();break;
     case "ver-todas":U.todasSes=true;render();break;
     case "ponto":mostrarPonto(b);break;
-    case "info":U.info=v;U.folha="info";U.abre=true;D.vistos=D.vistos||[];if(D.vistos.indexOf(v)<0){D.vistos.push(v);gravar()}render();break;
+    case "info":U.info=v;U.folha="info";U.abre=true;D.vistos=D.vistos||[];if(INFO[v]&&D.vistos.indexOf(v)<0){D.vistos.push(v);gravar()}render();break;
     case "conq":U.conq=v;U.folha="conq";U.abre=true;render();break;
     case "mes-ir":U.mes=v===hoje().slice(0,7)?null:v;render();break;
     case "mes":{const [a,m]=(U.mes||hoje().slice(0,7)).split("-").map(Number);if(v==="0"){U.mes=null}else{const x=new Date(a,m-1+ +v,1);const k=x.getFullYear()+"-"+pad(x.getMonth()+1);if(k<=hoje().slice(0,7))U.mes=k}render();break}

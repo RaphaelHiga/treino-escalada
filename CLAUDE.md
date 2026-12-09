@@ -52,6 +52,16 @@ Com meses de registros, as contas de fase e de conquistas rodam milhares de veze
 - `diasEntre` usa o número de cada dia guardado (`diaN`), sem criar datas.
 - Durante o `render()`, `progressoFase`, `dorRecente` e `calcConquistas` ficam guardados em `MEMO` (só enquanto o render roda). Por isso o render nunca mexe em `D.sessoes`, `D.pesos` nem `D.cortes`; mudanças de dados acontecem antes, nas ações.
 
+## Planilha (Google Sheets)
+
+- Cópia de mão única: o `localStorage` segue como fonte da verdade e o app funciona 100% offline. O backup em JSON não muda.
+- `KP` (`diario-escalada-v3-planilha`) guarda URL, token e `auto` só no aparelho: fora do backup e do repositório. `KS` (`...-sync`) guarda data → assinatura de cada dia enviado.
+- `retratoDia(d)` monta as linhas do dia (Sessoes, Series, Checklist, Pesos, Emil, Testes). `pendentesSync()` devolve os dias mudados e os que sumiram (`excluir`). Envio em lotes de 60 (`LOTE_SYNC`); erro espera 30 s, 2 min, 10 min, 1 h.
+- Dispara ao abrir, 4 s depois de `gravar`, ao voltar a internet, a cada 5 min e ao voltar ao app. Nada é enviado durante o tutorial (`TOUR.ativo`, conferido a cada lote).
+- `marcarReenvio()` reenvia tudo: depois de importar backup, de "Enviar tudo de novo" e de trocar a URL.
+- Lado da planilha: `apps-script/Code.gs` (confere o token, troca as linhas dos dias recebidos, sem duplicar) e o passo a passo em `apps-script/LEIAME.md`.
+- Campo novo em `D` que deva ir para a planilha entra em `retratoDia` e no cabeçalho de `Code.gs`.
+
 ## Pendências
 
 - [ ] **Validar no uso** os textos dos treinos, de "Como fazer" e "Cuidados" (vindos de `Treino.md` no Drive) e os cortes de reps, segundos e séries completas.
