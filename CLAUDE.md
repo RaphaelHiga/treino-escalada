@@ -30,6 +30,7 @@ App de treino de escalada em português (pt-BR), feito como PWA de um arquivo s�
 - Regras: 1) A e E com 48 h entre eles (`bloqueio`); 2) D ontem avisa ao abrir A ou E (`avisoD`), com botão para trocar pelo C; 3) um treino por dia. "Ver todos" (`folhaTreinos`) troca à mão.
 - `s.treino` só fica na sessão com alguma série ou item marcado (`anotarTreino`). Sessão vazia é apagada.
 - Rotina do Emil: `D.emil` (só datas, sem sequência nem cobrança). Não aparece em A e E.
+- Itens do checklist e a Rotina do Emil também têm o "i": textos em `INFO_CHK` (como fazer, para que serve e cuidados), abertos com `data-v="chk:<chave>"`. Item novo no checklist precisa de entrada lá.
 - Ciclo de 6 semanas: `D.ciclo.ini`, contado da segunda daquela semana (`semanaCiclo`). Semana 5 avisa semana leve; semana 6 liga a chave "Sessão de teste" em A e E (`D.testes`, só datas) e troca a meta pelos textos de `TESTES`.
 - Exercício de carga com as 3 séries feitas na última sessão e a mesma carga de agora mostra a dica de subir 1 a 2 kg (`sugereSubir`). Só sugere; nunca muda a carga sozinho. O valor do campo vem de `D.carga` (kg) ou `D.valor` (reps e segundos), senão do último registro, senão de `ini`.
 
