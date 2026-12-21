@@ -122,16 +122,20 @@ nav button[aria-current="page"]{color:var(--cor);font-weight:600}
 .folha .sec{margin-top:18px}
 .folha .sec>.tit{font-size:13px;color:var(--ink2);margin-bottom:8px}
 .notas{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
-.expande.entra{overflow:hidden;animation:expande .45s cubic-bezier(.3,.7,.3,1) both}
+.entra{overflow:hidden;animation:expande .45s cubic-bezier(.3,.7,.3,1) both}
+.sai{overflow:hidden;animation:recolhe .3s cubic-bezier(.4,0,.6,1) both;pointer-events:none}
+@keyframes recolhe{0%{max-height:var(--h);opacity:1}100%{max-height:0;opacity:0;transform:translateY(-6px)}}
 @keyframes expande{0%{max-height:0;opacity:0;transform:translateY(-6px)}60%{opacity:1}100%{max-height:var(--h,900px);opacity:1;transform:none}}
 .esf-leg{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:6px}
 .cont-dia{display:flex;gap:16px;font-size:14px;color:var(--ink2);margin:6px 0 2px}.cont-dia b{color:var(--ink);font-family:var(--sg);font-size:17px}
 .aviso-dor{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--d3);background:color-mix(in srgb,var(--d3) 12%,transparent);font-size:13px;line-height:1.4}
 .notas button{height:40px;border-radius:8px;background:var(--s2);font:600 14px var(--sg)}
-.notas button[aria-pressed="true"]{background:var(--cor);color:#0F1012}
+.notas button[aria-pressed="true"]{background:var(--c);color:#0F1012}
 .opc{display:flex;gap:8px;flex-wrap:wrap}
 .opc button{padding:9px 12px;border-radius:10px;background:var(--s2);font-size:13px;min-height:40px}
 .opc button[aria-pressed="true"]{background:var(--s3);outline:1px solid var(--ink3);outline-offset:-1px;font-weight:600}
+.folha .opc button[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 20%,var(--s2));outline-color:var(--c);color:var(--ink)}
+.folha .seg button[aria-pressed="true"]{box-shadow:inset 0 -2px 0 var(--c)}
 .txt{font-size:14px;color:#C9CDD3}
 .txt p{margin:0 0 10px}
 .txt .fonte{font-size:12px;color:var(--ink3)}
@@ -185,6 +189,7 @@ table.t td{padding:8px 4px;border-bottom:1px solid var(--line)}
 @keyframes anel{0%{box-shadow:0 0 0 0 var(--c);opacity:.7}100%{box-shadow:0 0 0 7px var(--c);opacity:0}}
 .nega{animation:nega .3s ease-in-out}
 @keyframes nega{0%,100%{transform:translateX(0)}30%{transform:translateX(-3px)}65%{transform:translateX(3px)}}
+.veu.fecha{animation:fade .22s reverse both;pointer-events:none}.veu.fecha .folha{animation:sobe .22s cubic-bezier(.4,0,.8,.4) reverse both}
 .veu.abre{animation:fade .2s}.veu.abre .folha{animation:sobe .25s cubic-bezier(.2,.9,.3,1)}
 @keyframes fade{from{opacity:0}}@keyframes sobe{from{transform:translateY(40px);opacity:0}}
 .sb,.chk,.notas button,.opc button,.seg button,.niveis button{transition:transform .1s}
@@ -986,8 +991,27 @@ function telaAjustes(){
 }
 
 /* ================= folhas ================= */
+/* abrir e fechar blocos devagar (respeita reduzir movimento) */
+function recolher(id,depois){
+  const el=id&&document.getElementById(id);
+  if(!el||RM)return depois();
+  el.style.setProperty("--h",el.scrollHeight+"px");el.classList.remove("entra");el.classList.add("sai");
+  let feito=false;const fim=()=>{if(!feito){feito=true;depois()}};
+  el.addEventListener("animationend",fim,{once:true});setTimeout(fim,400);
+}
+function abrirBloco(){
+  const ab=U.abrir&&document.getElementById(U.abrir);U.abrir=null;if(!ab)return;
+  const ver=()=>ab.scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"});
+  if(RM)return ver();
+  ab.style.setProperty("--h",ab.scrollHeight+"px");ab.classList.add("entra");ab.addEventListener("animationend",ver,{once:true});
+}
 function abrirFolha(tipo,v){U.folha={tipo,v};renderFolha();const vv=$(".veu");if(vv&&!RM)vv.classList.add("abre")}
-function fecharFolha(){U.folha=null;$("#camada").innerHTML="";document.body.style.overflow=""}
+function fecharFolha(){
+  U.folha=null;document.body.style.overflow="";const vv=$(".veu");
+  if(!vv||RM){$("#camada").innerHTML="";return}
+  vv.classList.remove("abre");vv.classList.add("fecha");
+  setTimeout(()=>{if(!U.folha)$("#camada").innerHTML=""},230);
+}
 function textoInfo(v){
   if(v==="emil")return {t:EMIL.nome,h:'<p>'+esc(EMIL.como)+'</p><p class="fonte">Fonte: '+esc(EMIL.fonte)+'</p>'};
   if(v.indexOf("ex:")===0){const e=EX[v.slice(3)];return {t:e.nome,h:'<p><b>'+esc(e.alvo)+'</b>'+(e.desc?" · descanso "+(e.desc>=60?mmss(e.desc).replace(/:00$/," min"):e.desc+" s"):"")+'</p><p>'+esc(e.como)+'</p>'+(e.prog?'<p><b>Quando avançar:</b> '+esc(e.prog)+'</p>':"")+
@@ -1042,9 +1066,7 @@ function renderFolha(){
   if(U.animF&&!RM){const el=document.querySelector(U.animF);if(el)el.classList.add("pop")}U.animF=null;
   const fo=$(".folha");if(fo&&antes)fo.scrollTop=st;
   /* bloco que acabou de abrir: cresce devagar e depois a folha rola até ele */
-  const ab=U.abrir&&document.getElementById(U.abrir);U.abrir=null;
-  if(ab){const ver=()=>ab.scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"});
-    if(RM)ver();else{ab.style.setProperty("--h",ab.scrollHeight+"px");ab.classList.add("entra");ab.addEventListener("animationend",ver,{once:true})}}
+  abrirBloco();
 }
 
 /* ================= render e eventos ================= */
@@ -1056,7 +1078,7 @@ function render(){
   document.documentElement.style.setProperty("--c",cor);
   $("#nav").innerHTML=[["hoje","Hoje",IC.hoje],["hist","Histórico",IC.hist],["evo","Evolução",IC.evo],["aj","Ajustes",IC.aj]].map(x=>'<button data-a="tela" data-v="'+x[0]+'"'+(U.tela===x[0]?' aria-current="page"':"")+'>'+x[2]+x[1]+'</button>').join("");
   window.scrollTo(0,y);
-  animar();
+  animar();abrirBloco();
 }
 /* animação depois do toque: afunda e volta com um anel fino ao marcar, balança de leve na falha */
 function animar(){
@@ -1082,7 +1104,7 @@ document.addEventListener("click",ev=>{
     case "trocar":abrirFolha("trocar");break;
     case "treino":escolherTreino(v);break;
     case "chk":v==="emil"?alternarEmil():marcarItem(v);break;
-    case "abrir":U.abertos[v]=!U.abertos[v];render();break;
+    case "abrir":if(U.abertos[v]){b.setAttribute("aria-expanded","false");recolher("lista-"+v,()=>{U.abertos[v]=false;render()})}else{U.abertos[v]=true;U.abrir="lista-"+v;render()}break;
     case "info":abrirFolha("info",v);break;
     case "serie":tocarSerie(b.dataset.k,b.dataset.sl,+b.dataset.i);break;
     case "passo":ajustarValor(b.dataset.k,+v,b.dataset.c);break;
@@ -1090,9 +1112,11 @@ document.addEventListener("click",ev=>{
     case "resumo":abrirResumo();break;
     case "esf":U.animF='[data-a="esf"][data-v="'+v+'"]';U.res.esforco=U.res.esforco===+v?null:+v;renderFolha();break;
     case "mao":U.res.mao=v;renderFolha();break;
-    case "dorq":U.animF='[data-a="dorq"][data-v="'+v+'"]';if(v==="sim"&&U.res.dorQ!=="sim")U.abrir="bl-dor";U.res.dorQ=U.res.dorQ===v?null:v;U.res.erro="";renderFolha();break;
+    case "dorq":{const muda=()=>{U.animF='[data-a="dorq"][data-v="'+v+'"]';if(v==="sim"&&U.res.dorQ!=="sim")U.abrir="bl-dor";U.res.dorQ=U.res.dorQ===v?null:v;U.res.erro="";renderFolha()};
+      if(U.res.dorQ==="sim"){const b=$('[data-a="dorq"][data-v="'+v+'"]');if(b)b.setAttribute("aria-pressed",v==="sim"?"false":"true");document.querySelectorAll('[data-a="dorq"]').forEach(x=>{if(x!==b)x.setAttribute("aria-pressed","false")});recolher("bl-dor",muda)}else muda();break}
     case "dorseg":tocarDor(v);break;
-    case "escalou":if(v==="sim"&&!U.res.esc)U.abrir="bl-esc";U.res.esc=v==="sim"?(U.res.esc||{min:null,int:null}):(U.res.esc===false?null:false);U.res.erro="";renderFolha();break;
+    case "escalou":{const muda=()=>{if(v==="sim"&&!U.res.esc)U.abrir="bl-esc";U.res.esc=v==="sim"?(U.res.esc||{min:null,int:null}):(U.res.esc===false?null:false);U.res.erro="";renderFolha()};
+      if(U.res.esc&&v==="nao"){document.querySelectorAll('[data-a="escalou"]').forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="nao"?"true":"false"));recolher("bl-esc",muda)}else muda();break}
     case "esmin":U.animF='[data-a="esmin"][data-v="'+v+'"]';U.res.esc.min=+v;renderFolha();break;
     case "esint":U.animF='[data-a="esint"][data-v="'+v+'"]';U.res.esc.int=v;renderFolha();break;
     case "salvar-res":salvarResumo();break;
