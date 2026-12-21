@@ -38,7 +38,7 @@ App de treino de escalada em português (pt-BR), PWA de um arquivo só. Versão 
 
 - Cor do treino em `--c` (A vermelho, B azul, C laranja, D verde, testes branco); destaque geral verde-limão `--cor`.
 - Excluir é um toque só, com Desfazer no aviso (`excluirComDesfazer`).
-- Sem comemorações, sem sequência e sem mascote. Ficam as animações de toque (`animar`: pulo e faíscas ao marcar, tremida e cacos na falha, folha que sobe). Respeitar reduzir movimento (`RM`).
+- Sem comemorações, sem sequência e sem mascote. Ficam as animações de toque (`animar`, discretas: botão afunda e volta com um anel fino na cor do treino, falha balança de leve, folha que sobe). Respeitar reduzir movimento (`RM`).
 - Rotina do Emil vem antes do aquecimento. Dia livre mostra o que ficou para trás na semana (`pendentesSemana`), sem cobrar.
 - Textos curtos e diretos, sem travessão.
 - Teste no Chromium com Playwright (já instalado) antes de enviar.

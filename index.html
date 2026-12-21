@@ -172,15 +172,14 @@ table.t td{padding:8px 4px;border-bottom:1px solid var(--line)}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{color:var(--cor);font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-/* animações de toque */
-.pop{animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
-@keyframes pop{0%{transform:scale(.75)}100%{transform:scale(1)}}
-.nega{animation:nega .38s ease-in-out}
-@keyframes nega{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
-.faisca{position:fixed;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:2px;z-index:45;pointer-events:none;animation:faisca .6s cubic-bezier(.15,.7,.3,1) forwards}
-@keyframes faisca{0%{transform:translate(0,0) scale(1) rotate(0)}100%{transform:translate(var(--dx),var(--dy)) scale(.2) rotate(200deg);opacity:0}}
-.caco{position:fixed;width:7px;height:5px;margin:-2px 0 0 -3px;border-radius:1px;z-index:45;pointer-events:none;animation:caco .85s cubic-bezier(.4,0,.8,.6) forwards}
-@keyframes caco{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+/* animações de toque, discretas: o botão afunda e volta, um anel fino se abre na cor do treino; falha balança de leve */
+.pop{animation:pop .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes pop{0%{transform:scale(.92)}100%{transform:scale(1)}}
+.anel{position:relative}
+.anel::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 0 var(--c);animation:anel .45s ease-out forwards;pointer-events:none}
+@keyframes anel{0%{box-shadow:0 0 0 0 var(--c);opacity:.7}100%{box-shadow:0 0 0 7px var(--c);opacity:0}}
+.nega{animation:nega .3s ease-in-out}
+@keyframes nega{0%,100%{transform:translateX(0)}30%{transform:translateX(-3px)}65%{transform:translateX(3px)}}
 .veu.abre{animation:fade .2s}.veu.abre .folha{animation:sobe .25s cubic-bezier(.2,.9,.3,1)}
 @keyframes fade{from{opacity:0}}@keyframes sobe{from{transform:translateY(40px);opacity:0}}
 .sb,.chk,.notas button,.opc button,.seg button,.niveis button{transition:transform .1s}
@@ -1028,24 +1027,12 @@ function render(){
   window.scrollTo(0,y);
   animar();
 }
-/* pequenas animações depois do toque: pulo e faíscas na cor do treino ao marcar, tremida e cacos na falha */
-function faiscas(el,n,cores,dist,cls){
-  const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  for(let k=0;k<n;k++){
-    const f=document.createElement("i"),ang=Math.PI*2*k/n+Math.random()*.5,d=dist*(.6+Math.random()*.6);
-    f.className=cls||"faisca";
-    f.style.cssText=cls?"left:"+(r.left+r.width*(.15+Math.random()*.7))+"px;top:"+(r.top+r.height*.6)+"px;background:"+cores[k%cores.length]+";--dx:"+((Math.random()-.5)*50).toFixed(1)+"px;--dy:"+(40+Math.random()*50).toFixed(1)+"px;--r:"+(Math.random()*360|0)+"deg"
-      :"left:"+cx+"px;top:"+cy+"px;background:"+cores[k%cores.length]+";--dx:"+(Math.cos(ang)*d).toFixed(1)+"px;--dy:"+(Math.sin(ang)*d).toFixed(1)+"px";
-    document.body.appendChild(f);setTimeout(()=>f.remove(),900);
-  }
-}
+/* animação depois do toque: afunda e volta com um anel fino ao marcar, balança de leve na falha */
 function animar(){
   const a=U.anim;U.anim=null;if(!a||RM)return;
   const el=document.querySelector(a.sel);if(!el)return;
-  el.classList.add(a.tipo==="falha"?"nega":"pop");
-  const T=TREINOS[treinoDoDia(U.dia)],cor=T?T.hex:"#D4F25A";
-  if(a.tipo==="ok")faiscas(el,9,[cor,"#ECEDEE"],34);
-  else if(a.tipo==="falha")faiscas(el,10,["#FF6B5E","#6C717A","#5a3a3a"],0,"caco");
+  if(a.tipo==="falha")el.classList.add("nega");
+  else{el.classList.add("pop");if(a.tipo==="ok")el.classList.add("anel")}
 }
 function irTela(t){U.tela=t;window.scrollTo(0,0);render()}
 let toastTm=null;
