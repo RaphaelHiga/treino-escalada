@@ -122,6 +122,8 @@ nav button[aria-current="page"]{color:var(--cor);font-weight:600}
 .folha .sec{margin-top:18px}
 .folha .sec>.tit{font-size:13px;color:var(--ink2);margin-bottom:8px}
 .notas{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.expande.entra{overflow:hidden;animation:expande .45s cubic-bezier(.3,.7,.3,1) both}
+@keyframes expande{0%{max-height:0;opacity:0;transform:translateY(-6px)}60%{opacity:1}100%{max-height:var(--h,900px);opacity:1;transform:none}}
 .esf-leg{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:6px}
 .cont-dia{display:flex;gap:16px;font-size:14px;color:var(--ink2);margin:6px 0 2px}.cont-dia b{color:var(--ink);font-family:var(--sg);font-size:17px}
 .aviso-dor{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--d3);background:color-mix(in srgb,var(--d3) 12%,transparent);font-size:13px;line-height:1.4}
@@ -1009,11 +1011,11 @@ function renderFolha(){
       (TREINOS[t]?(()=>{const c=contagemDia(U.dia,t);return '<div class="cont-dia">'+(c.st?'<span><b>'+c.sf+'</b> de '+c.st+' séries</span>':"")+(c.it?'<span><b>'+c.if+'</b> de '+c.it+' itens</span>':"")+'</div>'})():"")+
       (TREINOS[t]?'<div class="sec"><div class="tit">Esforço do treino (1 a 10)'+(r.esforco?' <span class="mut">· '+ESF_LEG[r.esforco-1]+'</span>':"")+'</div><div class="notas">'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<button data-a="esf" data-v="'+n+'" aria-pressed="'+(r.esforco===n)+'">'+n+'</button>').join("")+'</div><div class="esf-leg"><span>1 muito leve</span><span>5 moderado</span><span>8 difícil</span><span>10 máximo</span></div></div>':"")+
       '<div class="sec"><div class="tit">Dor nos dedos?</div><div class="opc"><button data-a="dorq" data-v="nao" aria-pressed="'+(r.dorQ==="nao")+'">Não</button><button data-a="dorq" data-v="sim" aria-pressed="'+(r.dorQ==="sim")+'">Sim</button></div>'+
-      (r.dorQ==="sim"?'<div class="seg" role="group" style="width:100%;margin-top:12px"><button style="flex:1" data-a="mao" data-v="esquerda" aria-pressed="'+(r.mao==="esquerda")+'">Mão esquerda <span class="qtd"'+(contaMao("esquerda")?"":" hidden")+'>'+contaMao("esquerda")+'</span></button><button style="flex:1" data-a="mao" data-v="direita" aria-pressed="'+(r.mao==="direita")+'">Mão direita <span class="qtd"'+(contaMao("direita")?"":" hidden")+'>'+contaMao("direita")+'</span></button></div>'+
-      '<div class="mao-box">'+mapaMao(r.mao)+'</div><p class="peq mut dor-txt" style="text-align:center">'+esc(textoDor(r.dorP)||"Toque uma vez para leve, duas para moderada, três para aguda.")+'</p><div class="aviso-dor-box">'+avisoDor(r.dorP)+'</div>':"")+'</div>'+
+      (r.dorQ==="sim"?'<div class="expande" id="bl-dor"><div class="seg" role="group" style="width:100%;margin-top:12px"><button style="flex:1" data-a="mao" data-v="esquerda" aria-pressed="'+(r.mao==="esquerda")+'">Mão esquerda <span class="qtd"'+(contaMao("esquerda")?"":" hidden")+'>'+contaMao("esquerda")+'</span></button><button style="flex:1" data-a="mao" data-v="direita" aria-pressed="'+(r.mao==="direita")+'">Mão direita <span class="qtd"'+(contaMao("direita")?"":" hidden")+'>'+contaMao("direita")+'</span></button></div>'+
+      '<div class="mao-box">'+mapaMao(r.mao)+'</div><p class="peq mut dor-txt" style="text-align:center">'+esc(textoDor(r.dorP)||"Toque uma vez para leve, duas para moderada, três para aguda.")+'</p><div class="aviso-dor-box">'+avisoDor(r.dorP)+'</div></div>':"")+'</div>'+
 '<div class="sec"><div class="tit">Escalou?</div><div class="opc"><button data-a="escalou" data-v="nao" aria-pressed="'+(r.esc===false)+'">Não</button><button data-a="escalou" data-v="sim" aria-pressed="'+!!r.esc+'">Sim</button></div>'+
-      (r.esc?'<div class="tit" style="margin-top:12px">Quanto tempo?</div><div class="opc">'+TEMPOS.map(m=>'<button data-a="esmin" data-v="'+m+'" aria-pressed="'+(r.esc.min===m)+'">'+fmtMin(m)+'</button>').join("")+'</div>'+
-        '<div class="tit" style="margin-top:12px">Intensidade</div><div class="opc">'+ESC_INT.map(x=>'<button data-a="esint" data-v="'+x[0]+'" aria-pressed="'+(r.esc.int===x[0])+'" title="'+x[2]+'">'+x[1]+'</button>').join("")+'</div>':"")+'</div>'+
+      (r.esc?'<div class="expande" id="bl-esc"><div class="tit" style="margin-top:12px">Quanto tempo?</div><div class="opc">'+TEMPOS.map(m=>'<button data-a="esmin" data-v="'+m+'" aria-pressed="'+(r.esc.min===m)+'">'+fmtMin(m)+'</button>').join("")+'</div>'+
+        '<div class="tit" style="margin-top:12px">Intensidade</div><div class="opc">'+ESC_INT.map(x=>'<button data-a="esint" data-v="'+x[0]+'" aria-pressed="'+(r.esc.int===x[0])+'" title="'+x[2]+'">'+x[1]+'</button>').join("")+'</div></div>':"")+'</div>'+
       (r.erro?'<div class="erro">'+esc(r.erro)+'</div>':"")+
       '<div class="sec"><button class="btn pri" data-a="salvar-res">Salvar</button><button class="btn sec" style="margin-top:8px" data-a="fechar">Cancelar</button></div>';
   }
@@ -1034,9 +1036,15 @@ function renderFolha(){
   }
   else if(f.tipo==="importar"){h='<h2>Restaurar backup?</h2><p class="txt">O arquivo tem '+esc(resumoDados(U.imp))+'. Ele substitui o que está no aparelho agora ('+esc(resumoDados(D))+').</p><div class="sec pilha"><button class="btn pri" data-a="confirmar-imp">Restaurar</button><button class="btn sec" data-a="fechar">Cancelar</button></div>'}
   else if(f.tipo==="apagar"){h='<h2>Apagar todos os dados?</h2><p class="txt">Sessões, pesos e a configuração da planilha saem deste aparelho. A planilha não é apagada. Exporte um backup antes.</p><div class="sec pilha"><button class="btn" style="background:var(--falha);color:#0F1012" data-a="confirmar-apagar">Apagar</button><button class="btn sec" data-a="fechar">Cancelar</button></div>'}
+  const antes=$(".folha"),st=antes?antes.scrollTop:0;
   $("#camada").innerHTML='<div class="veu" data-a="veu"><div class="folha" role="dialog" aria-modal="true">'+h+'</div></div>';
   document.body.style.overflow="hidden";
   if(U.animF&&!RM){const el=document.querySelector(U.animF);if(el)el.classList.add("pop")}U.animF=null;
+  const fo=$(".folha");if(fo&&antes)fo.scrollTop=st;
+  /* bloco que acabou de abrir: cresce devagar e depois a folha rola até ele */
+  const ab=U.abrir&&document.getElementById(U.abrir);U.abrir=null;
+  if(ab){const ver=()=>ab.scrollIntoView({behavior:RM?"auto":"smooth",block:"nearest"});
+    if(RM)ver();else{ab.style.setProperty("--h",ab.scrollHeight+"px");ab.classList.add("entra");ab.addEventListener("animationend",ver,{once:true})}}
 }
 
 /* ================= render e eventos ================= */
@@ -1082,9 +1090,9 @@ document.addEventListener("click",ev=>{
     case "resumo":abrirResumo();break;
     case "esf":U.animF='[data-a="esf"][data-v="'+v+'"]';U.res.esforco=U.res.esforco===+v?null:+v;renderFolha();break;
     case "mao":U.res.mao=v;renderFolha();break;
-    case "dorq":U.animF='[data-a="dorq"][data-v="'+v+'"]';U.res.dorQ=U.res.dorQ===v?null:v;U.res.erro="";renderFolha();break;
+    case "dorq":U.animF='[data-a="dorq"][data-v="'+v+'"]';if(v==="sim"&&U.res.dorQ!=="sim")U.abrir="bl-dor";U.res.dorQ=U.res.dorQ===v?null:v;U.res.erro="";renderFolha();break;
     case "dorseg":tocarDor(v);break;
-    case "escalou":U.res.esc=v==="sim"?(U.res.esc||{min:null,int:null}):(U.res.esc===false?null:false);U.res.erro="";renderFolha();break;
+    case "escalou":if(v==="sim"&&!U.res.esc)U.abrir="bl-esc";U.res.esc=v==="sim"?(U.res.esc||{min:null,int:null}):(U.res.esc===false?null:false);U.res.erro="";renderFolha();break;
     case "esmin":U.animF='[data-a="esmin"][data-v="'+v+'"]';U.res.esc.min=+v;renderFolha();break;
     case "esint":U.animF='[data-a="esint"][data-v="'+v+'"]';U.res.esc.int=v;renderFolha();break;
     case "salvar-res":salvarResumo();break;
