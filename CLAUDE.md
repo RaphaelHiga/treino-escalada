@@ -18,7 +18,8 @@ App de treino de escalada em português (pt-BR), PWA de um arquivo só. Versão 
 - `EX`: `med` = `carga` (kg; `lev` = só a carga conta no % do peso), `reps`, `tempo`, `cm` ou `marca` (só feito/falha). `series`, `alvo`, `desc` (descanso em s, só no texto do "i"; o tempo fica em outro app), `ini`, `lados` (+ `membro`), `niveis` (progressão escolhida, vai em cada série como `n`), `comCarga` (kg ao lado de reps/tempo, pode ser negativo), `como`, `prog`, `fonte`.
 - Série guardada: `{ok,t,c|r|tp|cm,n}`. Toque: feita (com o valor do campo) → falha → limpa. O valor do campo vem de `D.carga`/`D.valor`, senão do último registro, senão de `ini`.
 - Treino do dia: `treinoDoDia(d)` = registrado (`s.plano===2027`) > troca manual (`D.escolha[d].t`, "" = livre) > calendário (`treinoPlanejado`). Lugar: `s.lugar` > `D.escolha[d].lugar` > `D.lugar[t]` > ginásio.
-- Ciclo de 6 semanas desde `D.ciclo.ini` (padrão 04/01/2027, conta da segunda). Semana 5: metade das séries (`nSeries`). Semana 6: seg = T1, qui = T2.
+- Ciclo de 6 semanas desde `D.ciclo.ini` (padrão 11/01/2027, conta da segunda). A semana anterior ao início é a de testes iniciais (`semanaCiclo` devolve ciclo 0, semana 6). Semana 5: metade das séries (`nSeries`). Semana 6: seg = T1, qui = T2.
+- Testes: o valor do campo vale só para o dia (`k@data` em `D.carga`/`D.valor`). Sem teste anterior começa em 0; depois parte do último teste (carga −4 kg) e os repeaters usam 60% de (peso + Max Hang) − peso (`baseTeste`).
 - Rotina do Emil (`D.emil`, só datas) aparece fora de seg, qui, A, C e testes.
 - Fim do treino (`abrirResumo`): esforço 1 a 10, dor nos dedos no desenho da mão (`dor` = {"mão:Dedo:Seg": 1..3}) e escalada (`{min,int}` ou `false`). Em A, C e testes a escalada começa em "não".
 - Sugere subir carga (`sugereSubir`) quando todas as séries da última sessão saíram com a carga atual. Nunca muda sozinho.
