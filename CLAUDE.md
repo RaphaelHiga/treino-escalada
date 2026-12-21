@@ -15,7 +15,7 @@ App de treino de escalada em português (pt-BR), PWA de um arquivo só. Versão 
 - Fonte do conteúdo: notas do Drive (Escalada/_Notas: Treino de Força, Coordenação, Potência, Mobilidade, Aquecimento, Treino.md) e a aba "Plano - Testes" da planilha. Mudou a nota, mude `EX`/`TREINOS` aqui. Todo exercício tem `fonte`.
 - `TREINOS`: A Força (seg), B Coordenação (ter), C Potência (qui), D Mobilidade (sex), com `ginasio` e `casa` (D usa a mesma lista; `"casa"` como texto aponta para a outra versão). T1 e T2 são os dias de teste.
 - Item `{aq:1}` aquecimento (módulos em `aquecDe`), `{prev:1}` prevenção (`PREV`): um toque marca, a seta abre a lista. `{chk,...}` item de um toque com "i". `{ex}` exercício registrado. `sem:"impar"|"par"` alterna por semana (4x4/ARC, repeaters/1 on 1 off).
-- `EX`: `med` = `carga` (kg; `lev` = só a carga conta no % do peso), `reps`, `tempo`, `cm` ou `marca` (só feito/falha). `series`, `alvo`, `desc` (descanso em s, liga o cronômetro), `ini`, `lados` (+ `membro`), `niveis` (progressão escolhida, vai em cada série como `n`), `comCarga` (kg ao lado de reps/tempo, pode ser negativo), `como`, `prog`, `fonte`.
+- `EX`: `med` = `carga` (kg; `lev` = só a carga conta no % do peso), `reps`, `tempo`, `cm` ou `marca` (só feito/falha). `series`, `alvo`, `desc` (descanso em s, só no texto do "i"; o tempo fica em outro app), `ini`, `lados` (+ `membro`), `niveis` (progressão escolhida, vai em cada série como `n`), `comCarga` (kg ao lado de reps/tempo, pode ser negativo), `como`, `prog`, `fonte`.
 - Série guardada: `{ok,t,c|r|tp|cm,n}`. Toque: feita (com o valor do campo) → falha → limpa. O valor do campo vem de `D.carga`/`D.valor`, senão do último registro, senão de `ini`.
 - Treino do dia: `treinoDoDia(d)` = registrado (`s.plano===2027`) > troca manual (`D.escolha[d].t`, "" = livre) > calendário (`treinoPlanejado`). Lugar: `s.lugar` > `D.escolha[d].lugar` > `D.lugar[t]` > ginásio.
 - Ciclo de 6 semanas desde `D.ciclo.ini` (padrão 04/01/2027, conta da segunda). Semana 5: metade das séries (`nSeries`). Semana 6: seg = T1, qui = T2.
@@ -38,7 +38,8 @@ App de treino de escalada em português (pt-BR), PWA de um arquivo só. Versão 
 
 - Cor do treino em `--c` (A vermelho, B azul, C laranja, D verde, testes branco); destaque geral verde-limão `--cor`.
 - Excluir é um toque só, com Desfazer no aviso (`excluirComDesfazer`).
-- Sem comemorações, sem sequência e sem mascote. Respeitar reduzir movimento.
+- Sem comemorações, sem sequência e sem mascote. Ficam as animações de toque (`animar`: pulo e faíscas ao marcar, tremida e cacos na falha, folha que sobe). Respeitar reduzir movimento (`RM`).
+- Rotina do Emil vem antes do aquecimento. Dia livre mostra o que ficou para trás na semana (`pendentesSemana`), sem cobrar.
 - Textos curtos e diretos, sem travessão.
 - Teste no Chromium com Playwright (já instalado) antes de enviar.
 
