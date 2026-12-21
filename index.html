@@ -122,6 +122,9 @@ nav button[aria-current="page"]{color:var(--cor);font-weight:600}
 .folha .sec{margin-top:18px}
 .folha .sec>.tit{font-size:13px;color:var(--ink2);margin-bottom:8px}
 .notas{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.esf-leg{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:6px}
+.cont-dia{display:flex;gap:16px;font-size:14px;color:var(--ink2);margin:6px 0 2px}.cont-dia b{color:var(--ink);font-family:var(--sg);font-size:17px}
+.aviso-dor{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--d3);background:color-mix(in srgb,var(--d3) 12%,transparent);font-size:13px;line-height:1.4}
 .notas button{height:40px;border-radius:8px;background:var(--s2);font:600 14px var(--sg)}
 .notas button[aria-pressed="true"]{background:var(--cor);color:#0F1012}
 .opc{display:flex;gap:8px;flex-wrap:wrap}
@@ -434,7 +437,7 @@ const fmtVal=(e,v)=>v===null||v===undefined?"":e.med==="carga"?(e.lev?nf.format(
 function sessao(d,criar){if(!D.sessoes[d]&&criar)D.sessoes[d]={s:{},chk:{},esforco:null,dor:null};return D.sessoes[d]||null}
 const temChk=s=>!!s&&!!s.chk&&Object.keys(s.chk).some(k=>s.chk[k]);
 const temSeries=s=>!!s&&(Object.keys(s.s||{}).some(k=>(s.s[k]||[]).some(Boolean))||temChk(s));
-const temResumo=s=>!!s&&(typeof s.esforco==="number"||(s.dor&&Object.keys(s.dor).length>0)||s.escalada!=null);
+const temResumo=s=>!!s&&(typeof s.esforco==="number"||!!s.dor||s.escalada!=null);
 function limparSessao(d){const s=D.sessoes[d];if(s&&!temSeries(s)&&!temResumo(s)&&!s.descanso)delete D.sessoes[d];else if(s&&!temSeries(s)){delete s.treino;delete s.lugar}}
 function pesoEm(dia){const ps=D.pesos;if(!ps.length)return null;for(let i=ps.length-1;i>=0;i--)if(ps[i].data<=dia)return ps[i].kg;return ps[0].kg}
 function pct(e,c,dia){const p=pesoEm(dia);if(!p||c===null)return null;return e.lev?c/p*100:(p+c)/p*100}
@@ -548,17 +551,34 @@ function alternarEmil(){
 function abrirResumo(){
   const s=D.sessoes[U.dia]||{},t=treinoDoDia(U.dia);
   const semEsc=t==="A"||t==="C"||(TREINOS[t]&&TREINOS[t].teste);
-  U.res={esforco:typeof s.esforco==="number"?s.esforco:null,dorP:Object.assign({},s.dor||{}),mao:"direita",
-    esc:s.escalada!=null?(s.escalada?Object.assign({},s.escalada):false):(semEsc?false:null),erro:""};
+  const temDor=s.dor&&Object.keys(s.dor).length>0;
+  U.res={esforco:typeof s.esforco==="number"?s.esforco:null,dorP:Object.assign({},s.dor||{}),mao:"direita",dorQ:temDor?"sim":s.dor?"nao":null,
+    esc:s.escalada!=null?(s.escalada?Object.assign({},s.escalada):false):(semEsc?false:t==="D"?{min:null,int:"moderada"}:null),erro:""};
   abrirFolha("resumo");
 }
 function salvarResumo(){
   const r=U.res,d=U.dia,t=treinoDoDia(d);
+  if(r.dorQ==="sim"&&!Object.keys(r.dorP).length){r.erro="Toque no ponto da dor ou escolha Não.";return renderFolha()}
   if(r.esc&&(!r.esc.min||!r.esc.int)){r.erro="Escolha o tempo e a intensidade da escalada.";return renderFolha()}
   const s=sessao(d,true);
-  s.esforco=r.esforco;s.dor=Object.keys(r.dorP).length?r.dorP:null;s.escalada=r.esc===null?null:r.esc;
+  s.esforco=r.esforco;s.dor=r.dorQ==="nao"?{}:r.dorQ==="sim"?r.dorP:null;s.escalada=r.esc===null?null:r.esc;
   if(temSeries(s)&&t)anotar(d,t,lugarDoDia(d,t));else limparSessao(d);
   gravar();fecharFolha();render();toast("Treino registrado");
+}
+/* resumo do que foi feito no dia: séries (feitas/planejadas) e itens de um toque */
+function contagemDia(d,t){
+  const s=D.sessoes[d],r={sf:0,st:0,if:0,it:0};if(!TREINOS[t])return r;
+  itensDe(t,lugarDoDia(d,t),d).forEach(it=>{
+    if(it.ex){const e=EX[it.ex],n=nSeries(e,d),sls=e.lados?slotsDe(e):[e.k];
+      sls.forEach(sl=>{const a=(s&&s.s&&s.s[sl])||[];r.st+=Math.max(n,a.length);r.sf+=a.filter(x=>x&&x.ok).length})}
+    else{r.it++;if(s&&s.chk&&s.chk[chaveItem(it)])r.if++}
+  });
+  return r;
+}
+const ESF_LEG=["muito leve","muito leve","leve","leve","moderado","moderado","difícil","difícil","muito difícil","máximo"];
+function avisoDor(p){
+  const m=Math.max(0,...Object.values(p||{}));if(m<2)return "";
+  return '<div class="aviso-dor">Dor '+(m===3?"aguda":"moderada")+'. Troque o próximo treino de dedo por técnica leve ou descanso. Se não melhorar em poucos dias, vale avaliar com a Jéssica.</div>';
 }
 function chaveSeg(mao,ds){const q=ds.split(".");return mao+":"+DEDO_NOME[q[0]]+":"+SEG_NOME[q[1]]}
 function corSeg(ds,n){const a=ARTIC[ds.split(".")[1]];return {f:n?"var(--d"+n+")":(a?"var(--line)":"transparent"),o:n?(a?1:.93):(a?.55:1)}}
@@ -587,6 +607,7 @@ function tocarDor(k){
     const c=corSeg(ds,n);el.setAttribute("fill",c.f);el.setAttribute("opacity",c.o);
   });
   const t=$(".dor-txt");if(t)t.textContent=textoDor(U.res.dorP)||"Toque uma vez para leve, duas para moderada, três para aguda.";
+  const av=$(".aviso-dor-box");if(av)av.innerHTML=avisoDor(U.res.dorP);
   ["esquerda","direita"].forEach(m=>{const b=$('[data-a="mao"][data-v="'+m+'"] .qtd');const n2=contaMao(m);if(b){b.textContent=n2;b.hidden=!n2}});
   if(navigator.vibrate)try{navigator.vibrate(8)}catch(x){}
 }
@@ -645,7 +666,7 @@ function retratoDia(d){
     const novo=ehNovo(s),t=s.treino&&(novo||TREINOS_V3[s.treino])&&temSeries(s)?s.treino:"",dor=s.dor&&Object.keys(s.dor).length?s.dor:null,c=semanaCiclo(d),pk=pesoEm(d);
     if(novo&&TREINOS[t]&&TREINOS[t].teste)teste=true;
     const pontos=dor?Object.keys(dor).map(k=>{const q=k.split(":");return q[0]+" "+q[1]+" "+(/^[A-Z]{2,3}$/.test(q[2])?q[2]:q[2].toLowerCase())+" "+INTENS[dor[k]-1]}).join("; "):"";
-    const resp=s.esforco!=null||s.escalada!=null||!!s.descanso;
+    const resp=s.esforco!=null||s.escalada!=null||!!s.descanso||!!s.dor;
     const lugar=t?(novo?(s.lugar==="casa"?"casa":"ginásio"):(/^[BD]$/.test(t)?"casa":"ginásio")):"";
     L.Sessoes.push([d,t,lugar,simNao(s.descanso),typeof s.esforco==="number"?s.esforco:"",
       dor?Math.max.apply(null,Object.keys(dor).map(k=>dor[k])):resp?0:"",pontos,
@@ -985,10 +1006,12 @@ function renderFolha(){
   else if(f.tipo==="resumo"){
     const r=U.res,t=treinoDoDia(U.dia);
     h='<h2>'+(TREINOS[t]?"Fechar o treino":"Dia livre")+'</h2><p class="mut peq">'+dataLonga(U.dia)+'</p>'+
-      (TREINOS[t]?'<div class="sec"><div class="tit">Esforço do treino (1 a 10)</div><div class="notas">'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<button data-a="esf" data-v="'+n+'" aria-pressed="'+(r.esforco===n)+'">'+n+'</button>').join("")+'</div></div>':"")+
-      '<div class="sec"><div class="tit">Dor nos dedos (toque no ponto: leve, moderada, aguda)</div><div class="seg" role="group" style="width:100%"><button style="flex:1" data-a="mao" data-v="esquerda" aria-pressed="'+(r.mao==="esquerda")+'">Mão esquerda <span class="qtd"'+(contaMao("esquerda")?"":" hidden")+'>'+contaMao("esquerda")+'</span></button><button style="flex:1" data-a="mao" data-v="direita" aria-pressed="'+(r.mao==="direita")+'">Mão direita <span class="qtd"'+(contaMao("direita")?"":" hidden")+'>'+contaMao("direita")+'</span></button></div>'+
-      '<div class="mao-box">'+mapaMao(r.mao)+'</div><p class="peq mut dor-txt" style="text-align:center">'+esc(textoDor(r.dorP)||"Toque uma vez para leve, duas para moderada, três para aguda.")+'</p></div>'+
-      '<div class="sec"><div class="tit">Escalou?</div><div class="opc"><button data-a="escalou" data-v="nao" aria-pressed="'+(r.esc===false)+'">Não</button><button data-a="escalou" data-v="sim" aria-pressed="'+!!r.esc+'">Sim</button></div>'+
+      (TREINOS[t]?(()=>{const c=contagemDia(U.dia,t);return '<div class="cont-dia">'+(c.st?'<span><b>'+c.sf+'</b> de '+c.st+' séries</span>':"")+(c.it?'<span><b>'+c.if+'</b> de '+c.it+' itens</span>':"")+'</div>'})():"")+
+      (TREINOS[t]?'<div class="sec"><div class="tit">Esforço do treino (1 a 10)'+(r.esforco?' <span class="mut">· '+ESF_LEG[r.esforco-1]+'</span>':"")+'</div><div class="notas">'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<button data-a="esf" data-v="'+n+'" aria-pressed="'+(r.esforco===n)+'">'+n+'</button>').join("")+'</div><div class="esf-leg"><span>1 muito leve</span><span>5 moderado</span><span>8 difícil</span><span>10 máximo</span></div></div>':"")+
+      '<div class="sec"><div class="tit">Dor nos dedos?</div><div class="opc"><button data-a="dorq" data-v="nao" aria-pressed="'+(r.dorQ==="nao")+'">Não</button><button data-a="dorq" data-v="sim" aria-pressed="'+(r.dorQ==="sim")+'">Sim</button></div>'+
+      (r.dorQ==="sim"?'<div class="seg" role="group" style="width:100%;margin-top:12px"><button style="flex:1" data-a="mao" data-v="esquerda" aria-pressed="'+(r.mao==="esquerda")+'">Mão esquerda <span class="qtd"'+(contaMao("esquerda")?"":" hidden")+'>'+contaMao("esquerda")+'</span></button><button style="flex:1" data-a="mao" data-v="direita" aria-pressed="'+(r.mao==="direita")+'">Mão direita <span class="qtd"'+(contaMao("direita")?"":" hidden")+'>'+contaMao("direita")+'</span></button></div>'+
+      '<div class="mao-box">'+mapaMao(r.mao)+'</div><p class="peq mut dor-txt" style="text-align:center">'+esc(textoDor(r.dorP)||"Toque uma vez para leve, duas para moderada, três para aguda.")+'</p><div class="aviso-dor-box">'+avisoDor(r.dorP)+'</div>':"")+'</div>'+
+'<div class="sec"><div class="tit">Escalou?</div><div class="opc"><button data-a="escalou" data-v="nao" aria-pressed="'+(r.esc===false)+'">Não</button><button data-a="escalou" data-v="sim" aria-pressed="'+!!r.esc+'">Sim</button></div>'+
       (r.esc?'<div class="tit" style="margin-top:12px">Quanto tempo?</div><div class="opc">'+TEMPOS.map(m=>'<button data-a="esmin" data-v="'+m+'" aria-pressed="'+(r.esc.min===m)+'">'+fmtMin(m)+'</button>').join("")+'</div>'+
         '<div class="tit" style="margin-top:12px">Intensidade</div><div class="opc">'+ESC_INT.map(x=>'<button data-a="esint" data-v="'+x[0]+'" aria-pressed="'+(r.esc.int===x[0])+'" title="'+x[2]+'">'+x[1]+'</button>').join("")+'</div>':"")+'</div>'+
       (r.erro?'<div class="erro">'+esc(r.erro)+'</div>':"")+
@@ -1059,6 +1082,7 @@ document.addEventListener("click",ev=>{
     case "resumo":abrirResumo();break;
     case "esf":U.animF='[data-a="esf"][data-v="'+v+'"]';U.res.esforco=U.res.esforco===+v?null:+v;renderFolha();break;
     case "mao":U.res.mao=v;renderFolha();break;
+    case "dorq":U.animF='[data-a="dorq"][data-v="'+v+'"]';U.res.dorQ=U.res.dorQ===v?null:v;U.res.erro="";renderFolha();break;
     case "dorseg":tocarDor(v);break;
     case "escalou":U.res.esc=v==="sim"?(U.res.esc||{min:null,int:null}):(U.res.esc===false?null:false);U.res.erro="";renderFolha();break;
     case "esmin":U.animF='[data-a="esmin"][data-v="'+v+'"]';U.res.esc.min=+v;renderFolha();break;
