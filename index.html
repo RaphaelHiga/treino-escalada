@@ -97,6 +97,7 @@ h3{font-size:16px}
 .passo button{width:44px;height:44px;font-size:20px;color:var(--ink2);flex-shrink:0}
 .passo input{flex:1;min-width:0;width:100%;background:none;border:0;text-align:center;font:700 17px var(--sg);padding:0}
 .passo .un{font-size:12px;color:var(--ink2);padding-right:4px}
+.passo.esmin{background:var(--s2);max-width:240px;margin-top:2px}
 .niveis{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .niveis button{padding:6px 10px;border-radius:8px;background:var(--s2);font-size:12px;color:var(--ink2);min-height:32px}
 .niveis button[aria-pressed="true"]{background:var(--s3);color:var(--ink);font-weight:600}
@@ -369,7 +370,6 @@ const DIAS_LONGO=["domingo","segunda","terça","quarta","quinta","sexta","sábad
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const INTENS=["leve","moderada","aguda"];
 const ESC_INT=[["leve","Leve","Mais conversei que escalei"],["moderada","Moderada","Escalei com moderação"],["intensa","Intensa","Apertei e me passei"]];
-const TEMPOS=[30,60,90,120,150,180];
 const DEDO_NOME={polegar:"Polegar",indicador:"Indicador",medio:"Médio",anelar:"Anelar",minimo:"Mínimo"};
 const SEG_NOME={distal:"Distal",dip:"DIP",media:"Média",pip:"PIP",proximal:"Proximal",ip:"IP",mcp:"MCP"};
 const ARTIC={dip:1,pip:1,ip:1,mcp:1};
@@ -395,6 +395,8 @@ const num=v=>{if(typeof v==="number")return isFinite(v)?v:null;if(typeof v!=="st
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hhmm=t=>{if(!t)return "";const x=new Date(t);return isNaN(x)?"":pad(x.getHours())+":"+pad(x.getMinutes())};
 const mmss=s=>Math.floor(s/60)+":"+pad(s%60);
+/* aceita 90, 1h30, 1:30 ou 1h */
+function lerMin(t){t=String(t).trim().toLowerCase().replace(/\s|min/g,"");let m=t.match(/^(\d+)[h:](\d{0,2})$/);if(m)return +m[1]*60+(+m[2]||0);m=t.match(/^\d+$/);return m?+t:0}
 const fmtMin=m=>m<60?m+" min":Math.floor(m/60)+"h"+(m%60?pad(m%60):"");
 const lerLS=(k,p)=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==="object"?v:p}catch(e){return p}};
 const salvarLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -560,7 +562,7 @@ function abrirResumo(){
   const semEsc=t==="A"||t==="C"||(TREINOS[t]&&TREINOS[t].teste);
   const temDor=s.dor&&Object.keys(s.dor).length>0;
   U.res={esforco:typeof s.esforco==="number"?s.esforco:null,dorP:Object.assign({},s.dor||{}),mao:"direita",dorQ:temDor?"sim":s.dor?"nao":null,
-    esc:s.escalada!=null?(s.escalada?Object.assign({},s.escalada):false):(semEsc?false:t==="D"?{min:null,int:"moderada"}:null),erro:""};
+    esc:s.escalada!=null?(s.escalada?Object.assign({},s.escalada):false):(semEsc?false:t==="D"?{min:30,int:"moderada"}:null),erro:""};
   abrirFolha("resumo");
 }
 function salvarResumo(){
@@ -794,9 +796,9 @@ function faixaSemana(){
 function cabecalho(){
   const d=U.dia,c=semanaCiclo(d),h=hoje();
   const rot=d===h?"Hoje":d===somaDias(h,-1)?"Ontem":d===somaDias(h,1)?"Amanhã":"";
-  return '<div class="topo"><button class="seta" data-a="semana" data-v="-7" aria-label="Semana anterior">'+IC.esq+'</button>'+
+  return '<div class="topo"><button class="seta" data-a="semana" data-v="-1" aria-label="Dia anterior">'+IC.esq+'</button>'+
     '<div class="data" style="text-align:center">'+(rot?"<b style=\"color:var(--ink)\">"+rot+"</b> · ":"")+dataLonga(d)+(c?'<br>Semana '+c.sem+' de 6 · ciclo '+c.ciclo:'<br>Antes do ciclo (começa em '+dm(iniCiclo())+')')+'</div>'+
-    '<button class="seta" data-a="semana" data-v="7" aria-label="Próxima semana">'+IC.dir+'</button></div>';
+    '<button class="seta" data-a="semana" data-v="1" aria-label="Próximo dia">'+IC.dir+'</button></div>';
 }
 function avisoCiclo(d,T){
   const c=semanaCiclo(d);
@@ -1038,7 +1040,7 @@ function renderFolha(){
       (r.dorQ==="sim"?'<div class="expande" id="bl-dor"><div class="seg" role="group" style="width:100%;margin-top:12px"><button style="flex:1" data-a="mao" data-v="esquerda" aria-pressed="'+(r.mao==="esquerda")+'">Mão esquerda <span class="qtd"'+(contaMao("esquerda")?"":" hidden")+'>'+contaMao("esquerda")+'</span></button><button style="flex:1" data-a="mao" data-v="direita" aria-pressed="'+(r.mao==="direita")+'">Mão direita <span class="qtd"'+(contaMao("direita")?"":" hidden")+'>'+contaMao("direita")+'</span></button></div>'+
       '<div class="mao-box">'+mapaMao(r.mao)+'</div><p class="peq mut dor-txt" style="text-align:center">'+esc(textoDor(r.dorP)||"Toque uma vez para leve, duas para moderada, três para aguda.")+'</p><div class="aviso-dor-box">'+avisoDor(r.dorP)+'</div></div>':"")+'</div>'+
 '<div class="sec"><div class="tit">Escalou?</div><div class="opc"><button data-a="escalou" data-v="nao" aria-pressed="'+(r.esc===false)+'">Não</button><button data-a="escalou" data-v="sim" aria-pressed="'+!!r.esc+'">Sim</button></div>'+
-      (r.esc?'<div class="expande" id="bl-esc"><div class="tit" style="margin-top:12px">Quanto tempo?</div><div class="opc">'+TEMPOS.map(m=>'<button data-a="esmin" data-v="'+m+'" aria-pressed="'+(r.esc.min===m)+'">'+fmtMin(m)+'</button>').join("")+'</div>'+
+      (r.esc?'<div class="expande" id="bl-esc"><div class="tit" style="margin-top:12px">Quanto tempo?</div><div class="passo esmin"><button data-a="esmin" data-v="-30" aria-label="Menos 30 minutos">−</button><input inputmode="text" data-in="esmin" value="'+fmtMin(r.esc.min||30)+'" aria-label="Tempo de escalada"><button data-a="esmin" data-v="30" aria-label="Mais 30 minutos">+</button></div>'+
         '<div class="tit" style="margin-top:12px">Intensidade</div><div class="opc">'+ESC_INT.map(x=>'<button data-a="esint" data-v="'+x[0]+'" aria-pressed="'+(r.esc.int===x[0])+'" title="'+x[2]+'">'+x[1]+'</button>').join("")+'</div></div>':"")+'</div>'+
       (r.erro?'<div class="erro">'+esc(r.erro)+'</div>':"")+
       '<div class="sec"><button class="btn pri" data-a="salvar-res">Salvar</button><button class="btn sec" style="margin-top:8px" data-a="fechar">Cancelar</button></div>';
@@ -1115,9 +1117,9 @@ document.addEventListener("click",ev=>{
     case "dorq":{const muda=()=>{U.animF='[data-a="dorq"][data-v="'+v+'"]';if(v==="sim"&&U.res.dorQ!=="sim")U.abrir="bl-dor";U.res.dorQ=U.res.dorQ===v?null:v;U.res.erro="";renderFolha()};
       if(U.res.dorQ==="sim"){const b=$('[data-a="dorq"][data-v="'+v+'"]');if(b)b.setAttribute("aria-pressed",v==="sim"?"false":"true");document.querySelectorAll('[data-a="dorq"]').forEach(x=>{if(x!==b)x.setAttribute("aria-pressed","false")});recolher("bl-dor",muda)}else muda();break}
     case "dorseg":tocarDor(v);break;
-    case "escalou":{const muda=()=>{if(v==="sim"&&!U.res.esc)U.abrir="bl-esc";U.res.esc=v==="sim"?(U.res.esc||{min:null,int:null}):(U.res.esc===false?null:false);U.res.erro="";renderFolha()};
+    case "escalou":{const muda=()=>{if(v==="sim"&&!U.res.esc)U.abrir="bl-esc";U.res.esc=v==="sim"?(U.res.esc||{min:30,int:null}):(U.res.esc===false?null:false);U.res.erro="";renderFolha()};
       if(U.res.esc&&v==="nao"){document.querySelectorAll('[data-a="escalou"]').forEach(x=>x.setAttribute("aria-pressed",x.dataset.v==="nao"?"true":"false"));recolher("bl-esc",muda)}else muda();break}
-    case "esmin":U.animF='[data-a="esmin"][data-v="'+v+'"]';U.res.esc.min=+v;renderFolha();break;
+    case "esmin":{U.res.esc.min=Math.min(600,Math.max(30,(U.res.esc.min||30)+ +v));const inp=$('[data-in="esmin"]');if(inp)inp.value=fmtMin(U.res.esc.min);if(!RM){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}break}
     case "esint":U.animF='[data-a="esint"][data-v="'+v+'"]';U.res.esc.int=v;renderFolha();break;
     case "salvar-res":salvarResumo();break;
     case "fechar":fecharFolha();break;
@@ -1146,6 +1148,7 @@ document.addEventListener("click",ev=>{
 document.addEventListener("change",ev=>{
   const el=ev.target,k=el.dataset&&el.dataset.in;if(!k)return;
   if(k==="valor")digitarValor(el.dataset.k,el.dataset.c,el.value);
+  else if(k==="esmin"&&U.res&&U.res.esc){const m=lerMin(el.value);if(m)U.res.esc.min=Math.min(600,m);el.value=fmtMin(U.res.esc.min||30)}
   else if(k==="ciclo"){if(dataOk(el.value)){D.ciclo={ini:segundaDe(el.value)};gravar();marcarReenvio();render();agendarSync()}}
   else if(k==="url"||k==="token"){const c=cfgPlan(),novoV=el.value.trim();if(c[k]!==novoV){c[k]=novoV;salvarCfg(c);if(k==="url"){marcarReenvio()}statusSync()}}
 });
