@@ -124,6 +124,7 @@ nav button[aria-current="page"]{color:var(--cor);font-weight:600}
 .folha .sec>.tit{font-size:13px;color:var(--ink2);margin-bottom:8px}
 .trow{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}.trow:last-child{border:0}.trow[disabled]{opacity:.75}
 .trow .tn{font-weight:600;font-size:14px}.tvs{text-align:right;display:flex;flex-direction:column;gap:2px}.tv{font-size:14px;white-space:nowrap}
+.ex-ref{font-size:12px;color:var(--c);margin:2px 0 1px}
 .notas{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
 .entra{overflow:hidden;animation:expande .45s cubic-bezier(.3,.7,.3,1) both}
 .sai{overflow:hidden;animation:recolhe .3s cubic-bezier(.4,0,.6,1) both;pointer-events:none}
@@ -495,13 +496,29 @@ function ultimo(k,antes){
   for(const d of ds){const s=D.sessoes[d];for(const sl of slotsDe(exDe(k)||{k})){const a=(s.s||{})[sl];if(a&&a.some(Boolean))return {d,s,arr:a}}}
   return null;
 }
+/* testes: o campo vale só para o dia (chave "k@data"). Sem teste anterior começa em 0;
+   depois, carga = melhor do último teste − 4 kg, outros = melhor do último teste,
+   e a carga dos repeaters = 60% de (peso + carga do Max Hang mais recente) − peso. */
+function ultimoTeste(e,d,sl){const a=(pontosEx(e)[sl||e.k]||[]).filter(q=>q.d<d);return a[a.length-1]||null}
+function baseTeste(e,d,campo){
+  if(campo==="c"){
+    if(e.k!=="t_repeaters")return 0;
+    const a=(pontosEx(EX.t_maxhang).t_maxhang||[]).filter(q=>q.d<=d),mh=a[a.length-1],p=pesoEm(d);
+    return mh&&p?Math.round(((p+mh.v)*.6-p)*2)/2:0;
+  }
+  const u=slotsDe(e).map(sl=>ultimoTeste(e,d,sl)).filter(Boolean);if(!u.length)return 0;
+  const m=Math.min.apply(null,u.map(q=>q.v));
+  return e.med==="carga"?(e.lev?Math.max(0,m-4):m-4):m;
+}
+const chaveTeste=(e,d)=>e.k+"@"+d;
 function valorAtual(e,d){
   const q=e.med==="carga"?D.carga:D.valor;
+  if(e.teste){const v=q[chaveTeste(e,d)];return typeof v==="number"?v:baseTeste(e,d)}
   if(typeof q[e.k]==="number")return q[e.k];
   const u=ultimo(e.k,"9999");if(u){const x=u.arr.filter(Boolean).pop();const v=valSerie(e,x);if(v!==null)return v}
   return e.ini||0;
 }
-function cargaExtra(e){return typeof D.carga[e.k]==="number"?D.carga[e.k]:0}
+function cargaExtra(e,d){d=d||U.dia;if(e.teste){const v=D.carga[chaveTeste(e,d)];return typeof v==="number"?v:baseTeste(e,d,"c")}return typeof D.carga[e.k]==="number"?D.carga[e.k]:0}
 function nivelAtual(e){if(!e.niveis)return null;const n=D.nivel[e.k];return typeof n==="string"&&e.niveis.indexOf(n)>=0?n:e.niveis[0]}
 function anotar(d,t,lugar){const s=sessao(d,true);s.treino=t;s.lugar=lugar;s.plano=PLANO;limparSessao(d)}
 function tocarSerie(k,sl,i){
@@ -528,12 +545,12 @@ function ajustarValor(k,dir,campo){
   const atual=ehC&&e.med!=="carga"?cargaExtra(e):valorAtual(e,U.dia),passo=ehC?.5:MED[e.med].passo;
   let v=Math.round((atual+dir*passo)*100)/100;
   if(!(ehC&&e.comCarga)&&!(e.med==="carga"&&!e.lev))v=Math.max(0,v);
-  (ehC?D.carga:D.valor)[k]=v;gravar();render();
+  (ehC?D.carga:D.valor)[e.teste?chaveTeste(e,U.dia):k]=v;gravar();render();
 }
 function digitarValor(k,campo,txt){
   const e=EX[k],v=num(txt);if(v===null)return render();
   const ehC=campo==="c"||e.med==="carga";
-  (ehC?D.carga:D.valor)[k]=Math.round(v*100)/100;gravar();render();
+  (ehC?D.carga:D.valor)[e.teste?chaveTeste(e,U.dia):k]=Math.round(v*100)/100;gravar();render();
 }
 function escolherNivel(k,n){D.nivel[k]=n;gravar();render()}
 /* todas as séries feitas na última sessão com a mesma carga de agora: sugere subir (nunca muda sozinho) */
@@ -840,6 +857,9 @@ function passoHtml(e,campo,v,un){
 function blocoEx(e,d){
   const s=D.sessoes[d],n=nSeries(e,d),v=valorAtual(e,d);
   let topo='<div class="ex-top"><div><div class="ex-nm">'+esc(e.nome)+'<button class="i" data-a="info" data-v="ex:'+e.k+'" aria-label="Como fazer '+esc(e.nome)+'">'+IC.info+'</button></div><div class="ex-alvo">'+esc(n!==e.series?(/^\d+ ×/.test(e.alvo)?e.alvo.replace(/^\d+/,n):n+" séries · "+e.alvo)+" (semana leve)":e.alvo)+'</div></div>';
+  if(e.teste){const u=slotsDe(e).map(sl=>{const q=ultimoTeste(e,d,sl);return q?(e.lados?(/E$/.test(sl)?"E ":"D "):"")+fmtVal(e,q.v)+(q.n?" ("+q.n+")":""):null}).filter(Boolean);
+    const extra=e.k==="t_repeaters"&&baseTeste(e,d,"c")?" · carga = 60% do Max Hang":"";
+    topo=topo.replace('<div class="ex-alvo">','<div class="ex-ref">'+(u.length?"Último teste: "+esc(u.join(" · ")):"Primeiro teste: comece do zero")+extra+'</div><div class="ex-alvo">')}
   if(e.med==="carga"){const p=pct(e,v,d);if(p!==null)topo+='<div class="ex-val"><div class="num">'+Math.round(p)+'%</div><div class="peq mut">do peso</div></div>'}
   topo+='</div>';
   let corpo="";
