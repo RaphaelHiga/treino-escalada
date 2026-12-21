@@ -1,14 +1,14 @@
 {
-  "name": "Diário do Escalador Frango",
-  "short_name": "Escalador Frango",
-  "description": "Registro e evolução de força de dedos, barra e peso.",
+  "name": "Diário de Escalada",
+  "short_name": "Escalada",
+  "description": "Registro dos treinos de escalada: força, coordenação, potência e mobilidade.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#0F1012",
+  "theme_color": "#0F1012",
   "icons": [
     {
       "src": "icon-192.png",
