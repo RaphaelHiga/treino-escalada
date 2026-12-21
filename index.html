@@ -122,6 +122,8 @@ nav button[aria-current="page"]{color:var(--cor);font-weight:600}
 .folha h2{margin-bottom:4px}
 .folha .sec{margin-top:18px}
 .folha .sec>.tit{font-size:13px;color:var(--ink2);margin-bottom:8px}
+.trow{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);text-align:left;color:var(--ink)}.trow:last-child{border:0}.trow[disabled]{opacity:.75}
+.trow .tn{font-weight:600;font-size:14px}.tvs{text-align:right;display:flex;flex-direction:column;gap:2px}.tv{font-size:14px;white-space:nowrap}
 .notas{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
 .entra{overflow:hidden;animation:expande .45s cubic-bezier(.3,.7,.3,1) both}
 .sai{overflow:hidden;animation:recolhe .3s cubic-bezier(.4,0,.6,1) both;pointer-events:none}
@@ -943,13 +945,34 @@ function grafico(series,fmt){
     g+=p.map(q=>'<circle cx="'+X(q.d).toFixed(1)+'" cy="'+Y(q.v).toFixed(1)+'" r="3" fill="'+c+'"><title>'+dm(q.d)+": "+esc(fmt(q.v))+'</title></circle>').join("")});
   return '<svg class="graf" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gráfico de evolução">'+g+'</svg>';
 }
+/* bateria da semana 6: último resultado, o anterior e a diferença; toque abre o gráfico */
+const TESTES=["t_maxhang","t_barra","t_edge","t_pinca","t_alcance","t_frontlever","t_repeaters"];
+function painelTestes(){
+  const ini=iniCiclo(),prox=(()=>{let d=somaDias(ini,35);while(d<hoje())d=somaDias(d,42);return d})();
+  let linhas="",algum=false;
+  TESTES.forEach(k=>{
+    const e=EX[k],pts=pontosEx(e),tem=Object.keys(pts).length;algum=algum||!!tem;
+    const nome=e.nome.replace(/^Teste /,"");
+    const celulas=slotsDe(e).map(sl=>{
+      const a=pts[sl]||[],u=a[a.length-1],an=a[a.length-2];
+      if(!u)return '<div class="tv"><span class="mut">'+(e.lados?(/E$/.test(sl)?"E ":"D "):"")+'—</span></div>';
+      const p=e.med==="carga"?pct(e,u.v,u.d):null,dif=an?u.v-an.v:null;
+      return '<div class="tv">'+(e.lados?'<span class="mut peq">'+(/E$/.test(sl)?"E":"D")+'</span> ':"")+'<b>'+esc(fmtVal(e,u.v))+'</b>'+(p?' <span class="mut peq">'+Math.round(p)+'%</span>':"")+(u.n?' <span class="mut peq">'+esc(u.n)+'</span>':"")+
+        (dif!==null&&dif!==0?' <span class="peq" style="color:'+(dif>0?"var(--ok)":"var(--falha)")+'">'+(dif>0?"+":"−")+nf.format(Math.abs(Math.round(dif*10)/10))+'</span>':"")+'</div>';
+    }).join("");
+    linhas+='<button class="trow" '+(tem?'data-a="evo" data-v="'+k+'"':"disabled")+'><span class="tn">'+esc(nome)+'</span><span class="tvs">'+celulas+'</span></button>';
+  });
+  return '<p class="peq mut" style="margin:0 0 10px">'+(algum?"Último teste e a diferença para o anterior. Toque para ver o gráfico.":"Ainda sem testes. Os resultados aparecem aqui depois da semana 6.")+' Próximo: '+dm(prox)+' (dia 1) e '+dm(somaDias(prox,3))+' (dia 2).</p>'+
+    '<div class="card" style="padding:4px 14px">'+linhas+'</div>';
+}
 function telaEvo(){
   const comDados=Object.keys(EX).filter(k=>Object.keys(pontosEx(EX[k])).length);
-  if(!U.evo||(U.evo!=="peso"&&U.evo!=="semanas"&&comDados.indexOf(U.evo)<0))U.evo=comDados[0]||"semanas";
+  if(!U.evo||(["peso","semanas","testes"].indexOf(U.evo)<0&&comDados.indexOf(U.evo)<0))U.evo="testes";
   let h='<h1 style="margin-bottom:12px">Evolução</h1><div class="ex-sel" role="group" aria-label="O que ver">'+
-    ['<button data-a="evo" data-v="semanas" aria-pressed="'+(U.evo==="semanas")+'">Semanas</button>','<button data-a="evo" data-v="peso" aria-pressed="'+(U.evo==="peso")+'">Peso corporal</button>']
-    .concat(comDados.map(k=>'<button data-a="evo" data-v="'+k+'" aria-pressed="'+(U.evo===k)+'">'+esc(EX[k].nome)+'</button>')).join("")+'</div><div style="margin-top:14px">';
-  if(U.evo==="semanas"){
+    ['<button data-a="evo" data-v="testes" aria-pressed="'+(U.evo==="testes")+'">Testes</button>','<button data-a="evo" data-v="semanas" aria-pressed="'+(U.evo==="semanas")+'">Semanas</button>','<button data-a="evo" data-v="peso" aria-pressed="'+(U.evo==="peso")+'">Peso corporal</button>']
+    .concat(comDados.filter(k=>!EX[k].teste||k===U.evo).map(k=>'<button data-a="evo" data-v="'+k+'" aria-pressed="'+(U.evo===k)+'">'+esc(EX[k].nome)+'</button>')).join("")+'</div><div style="margin-top:14px">';
+  if(U.evo==="testes")h+=painelTestes();
+  else if(U.evo==="semanas"){
     const seg=segundaDe(hoje());let linhas="";
     for(let i=0;i<8;i++){const ini=somaDias(seg,-7*i);let cel="";
       ORDEM.forEach(t=>{const feito=[0,1,2,3,4,5,6].some(j=>{const s=D.sessoes[somaDias(ini,j)];return ehNovo(s)&&temSeries(s)&&s.treino===t});cel+='<td><span class="bol '+(feito?"cheia":"livre")+'" style="--c:'+TREINOS[t].cor+'">'+(feito?t:"")+'</span></td>'});
