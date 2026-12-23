@@ -1,12 +1,12 @@
 # Diário de Escalada (treino-escalada)
 
-App de treino de escalada em português (pt-BR), PWA de um arquivo só. Versão 2027: visual "Grafite com cor do treino", sem mascote.
+App de treino de escalada em português (pt-BR), PWA de um arquivo só. Versão 2027: visual "M3 Lista que abre" (painel escuro #111214, Archivo Narrow em maiúsculas nos títulos, IBM Plex Mono nos números, cor do treino), sem mascote.
 
 ## Estrutura
 
 - `index.html`: todo o app (CSS, desenho da mão e JS). O `MAO_TPL` é uma linha enorme: leia o arquivo por trechos (`sed -n` + `cut -c`).
 - `sw.js`: service worker. **A cada mudança publicada, aumente o número em `CACHE`** (ex.: v85 -> v86), senão o celular não pega a versão nova.
-- `fontes/`: Inter e Space Grotesk (OFL), servidas pelo próprio app para abrir sem internet.
+- `fontes/`: Inter, Space Grotesk, Archivo Narrow e IBM Plex Mono (OFL), servidas pelo próprio app para abrir sem internet.
 - `icon-*.png`: 4 agarras nas cores dos treinos sobre grafite. `manifest.webmanifest`: nome "Diário de Escalada".
 - Os dados ficam no `localStorage` (`diario-escalada-v3`, a mesma chave do app antigo) e passam por `normalizar()`. Campo novo em `D` precisa entrar lá para sobreviver ao importar backup.
 
@@ -37,6 +37,7 @@ App de treino de escalada em português (pt-BR), PWA de um arquivo só. Versão 
 
 ## Padrões de interface
 
+- Hoje é uma lista: só um exercício aberto por vez (`U.exAb[dia]`, padrão = primeiro com séries por fazer). Fechado mostra traços das séries e o valor; aberto mostra o valor grande, o campo e as séries (✓ feita, ✕ falha listrada, próxima com contorno).
 - Cor do treino em `--c` (A vermelho, B azul, C laranja, D verde, testes branco); destaque geral verde-limão `--cor`.
 - Excluir é um toque só, com Desfazer no aviso (`excluirComDesfazer`).
 - Sem comemorações, sem sequência e sem mascote. Ficam as animações de toque (`animar`, discretas: botão afunda e volta com um anel fino na cor do treino, falha balança de leve, folha que sobe). Respeitar reduzir movimento (`RM`).
