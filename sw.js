@@ -4,7 +4,7 @@
 // abre na hora com a cópia guardada e atualiza em segundo plano para a próxima vez.
 // Se você publicar uma atualização, aumente o número em CACHE (v56 -> v57).
 // As fontes ficam no próprio app e entram aqui: o app abre com a fonte certa mesmo sem sinal.
-const CACHE = "diario-escalada-app-v85";
+const CACHE = "diario-escalada-app-v86";
 const ARQUIVOS = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "fontes/archivo-narrow.woff2", "fontes/plex-mono.woff2",
   "fontes/inter.woff2", "fontes/space-grotesk.woff2"];
 const ESPERA_MS = 2500;
